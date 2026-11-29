@@ -67,6 +67,13 @@ export const useCompte = create<EtatCompte>((set, get) => ({
         await get().ouvrir(session, true);
         return true;
       } catch (e) {
+        // Accès refusé par ED : il ne resservira pas. Le garder faisait retenter la reconnexion à chaque retour dans
+        // l'app et à chaque vérification de fond, y compris pendant la nouvelle connexion par mot de passe.
+        if (e instanceof ErreurED && e.type === 'session-expiree') {
+          await oublierCompte(id);
+          set({ expiree: true });
+          throw e;
+        }
         // Hors ligne : on ouvre sur le cache plutôt que de renvoyer vers la connexion.
         const profils = e instanceof ErreurED && e.type === 'reseau' ? await lirePreference<Profil[]>(`profils.${id}`, []) : [];
         if (profils.length === 0) {

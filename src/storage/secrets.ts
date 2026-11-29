@@ -40,6 +40,12 @@ export async function uuidAppareil(): Promise<string> {
   return uuid;
 }
 
+/** Nouvel identifiant d'appareil : comme une réinstallation pour ED (la question de sécurité sera reposée). */
+export async function renouvelerUuidAppareil(): Promise<string> {
+  await SecureStore.deleteItemAsync(CLE_UUID, OPTIONS);
+  return uuidAppareil();
+}
+
 export async function comptesEnregistres(): Promise<string[]> {
   return (await lireJSON(CLE_INDEX, z.array(z.string()))) ?? [];
 }

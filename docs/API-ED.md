@@ -95,6 +95,7 @@ Constantes à corriger en un seul endroit : `src/api/ecoledirecte/client.ts` (`A
 - `cn`/`cv` sont gardés dans SecureStore pour ne pas redemander le QCM.
 
 ## Reconnexion silencieuse — supposé
+- **Session fermée par ED (29/11/2026, constaté, cause exacte inconnue)** : après un refus de reconnexion silencieuse, la connexion par mot de passe échouait (« EcoleDirecte rencontre un problème ») jusqu'à « Vider le stockage ». Trois choses survivaient : l'accès refusé (retenté à chaque retour dans l'app et à chaque vérification de fond, y compris pendant la connexion par mot de passe), les cookies du client HTTP natif, et l'uuid d'appareil. Désormais : accès refusé oublié aussitôt (app et tâche de fond, qui prévient par une notification), cookies effacés avant une connexion par mot de passe (Android), et sur erreur inattendue un second essai avec un nouvel uuid. Le code ED d'une erreur « serveur » s'affiche (« code 535 », « HTTP 503 ») : à relever si le problème revient.
 `POST /v3/login.awp` avec `{ identifiant, uuid, isReLogin: true, motdepasse: "???", typeCompte, accesstoken, fa: [{ cn, cv }] }`.
 - Répond comme une connexion, avec un **nouvel** `accessToken`. L'ancien ne sert qu'une fois : le nouveau est sauvegardé aussitôt, et une seule reconnexion tourne à la fois.
 - **Inconnu** : durée de vie de l'`accessToken`. S'il expire, l'app redemande le mot de passe.

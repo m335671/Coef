@@ -5,10 +5,11 @@ import * as TaskManager from 'expo-task-manager';
 import { AppState } from 'react-native';
 
 import { ClientED, reconnexion } from '@/api/ecoledirecte/client';
+import { ErreurED } from '@/api/ecoledirecte/erreurs';
 import { versProfil } from '@/api/ecoledirecte/mapping';
 import type { Message } from '@/domain/types';
 import { depot, ecrireCache, ecrirePreference, lireCache, lirePreference } from '@/storage/base';
-import { comptesEnregistres, lireAcces, sauverAcces } from '@/storage/secrets';
+import { comptesEnregistres, lireAcces, oublierCompte, sauverAcces } from '@/storage/secrets';
 
 import { afficher, type EcranVerrouille, lancerTestFond } from '../../modules/notifications-locales';
 import { remplacerEnBase } from '@/features/notes/simulation';
@@ -52,7 +53,21 @@ export async function synchroniserComptes(): Promise<number> {
   for (const id of await comptesEnregistres()) {
     const acces = await lireAcces(id);
     if (!acces) continue;
-    const session = await reconnexion(acces);
+    let session;
+    try {
+      session = await reconnexion(acces);
+    } catch (e) {
+      if (!(e instanceof ErreurED && e.type === 'session-expiree')) throw e;
+      // Accès refusé par ED : oublié (le retenter chaque heure ne sert à rien), et l'élève est prévenu une fois.
+      await oublierCompte(id);
+      await afficher(
+        ID_NOTIFICATION_RECONNEXION,
+        'Coef : reconnexion nécessaire',
+        'EcoleDirecte a fermé la session. Ouvre Coef pour te reconnecter.',
+        'systeme',
+      );
+      continue;
+    }
     await sauverAcces(id, session.acces); // l'accessToken précédent ne sert plus
     const client = new ClientED(session, (a) => sauverAcces(id, a));
     const eleves = session.comptes.map(versProfil).flatMap((p) => p.eleves);
@@ -110,6 +125,7 @@ TaskManager.defineTask(TACHE, async () => {
 });
 
 const ID_NOTIFICATION_TEST = 7;
+const ID_NOTIFICATION_RECONNEXION = 8;
 
 /**
  * Test du vrai chemin d'arrière-plan (WorkManager, app relancée sans écran) : la vérification part dans

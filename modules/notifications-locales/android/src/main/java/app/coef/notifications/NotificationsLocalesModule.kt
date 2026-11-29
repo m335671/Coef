@@ -35,6 +35,15 @@ class NotificationsLocalesModule : Module() {
 
     AsyncFunction("autorisees") { NotificationManagerCompat.from(context).areNotificationsEnabled() }
 
+    // Cookies du client HTTP de React Native (gestionnaire de cookies du système) : ceux d'une ancienne session
+    // ED survivaient indéfiniment, seul « Vider le stockage » les effaçait.
+    Function("effacerCookies") {
+      val cookies = android.webkit.CookieManager.getInstance()
+      cookies.removeAllCookies(null)
+      cookies.flush()
+      true
+    }
+
     // Test du vrai chemin d'arrière-plan : le travailleur d'expo-background-task, mis en file WorkManager comme le
     // fait Android à chaque heure (classe prise par son nom : pas de dépendance de compilation sur le module expo).
     Function("lancerTestFond") { delaiSecondes: Int ->

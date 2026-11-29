@@ -2,6 +2,7 @@ import { ErreurED } from '@/api/ecoledirecte/erreurs';
 import { useCompte } from '../store';
 
 const mockReconnexion = jest.fn();
+const mockOublier = jest.fn(async () => undefined);
 let mockProfils: unknown[] = [];
 
 jest.mock('@/api/ecoledirecte/client', () => ({ ClientED: jest.fn(), reconnexion: (...a: unknown[]) => mockReconnexion(...a) }));
@@ -10,7 +11,7 @@ jest.mock('@/storage/secrets', () => ({
   comptesEnregistres: async () => ['7'],
   lireAcces: async () => ({ jeton: 'x' }),
   sauverAcces: async () => undefined,
-  oublierCompte: async () => undefined,
+  oublierCompte: (...a: unknown[]) => mockOublier(...(a as [])),
   toutEffacerSecrets: async () => undefined,
 }));
 jest.mock('@/storage/base', () => ({
@@ -22,9 +23,9 @@ jest.mock('@/sync/tache', () => ({ activerSynchroAuto: async () => undefined, de
 jest.mock('../../../../modules/notifications-locales', () => ({ demanderAutorisation: async () => undefined }));
 jest.mock('../../vie/fichiers', () => ({ effacerFichiers: () => undefined }));
 
-
 beforeEach(() => {
   mockReconnexion.mockReset();
+  mockOublier.mockClear();
   useCompte.setState({ client: undefined, idCompte: undefined, profils: [], horsLigne: false, expiree: false });
 });
 
@@ -47,4 +48,20 @@ test('accès refusé pendant la reconnexion de fond : retour à la connexion', a
   await useCompte.getState().demarrer();
   await new Promise((r) => setTimeout(r, 0));
   expect(useCompte.getState().expiree).toBe(true);
+});
+
+test('accès refusé par ED (session expirée) : oublié, pour ne plus le retenter en boucle', async () => {
+  mockProfils = [];
+  mockReconnexion.mockRejectedValue(new ErreurED('session-expiree', 'relogin code 525'));
+  await expect(useCompte.getState().restaurer()).rejects.toBeInstanceOf(ErreurED);
+  expect(mockOublier).toHaveBeenCalledWith('7');
+  expect(useCompte.getState().expiree).toBe(true);
+});
+
+test('réseau coupé : l’accès est gardé', async () => {
+  mockProfils = [{ id: '7', prenom: 'A' }];
+  mockReconnexion.mockRejectedValue(new ErreurED('reseau'));
+  await expect(useCompte.getState().restaurer()).resolves.toBe(true);
+  expect(mockOublier).not.toHaveBeenCalled();
+  expect(useCompte.getState().horsLigne).toBe(true);
 });
