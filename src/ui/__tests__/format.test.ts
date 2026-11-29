@@ -1,4 +1,4 @@
-import { ajouterJours, ecart, heure, jour, jourCourt, jourLong, lireNombre, lireSaisie, lundiDe, moyenne } from '../format';
+import { ajouterJours, ecart, heure, jour, jourCourt, jourLong, libelleCourt, lireNombre, lireSaisie, lundiDe, moyenne } from '../format';
 
 test('dates : lundi de la semaine, jours relatifs, libellés', () => {
   expect(lundiDe('2026-11-19')).toBe('2026-11-16');
@@ -27,4 +27,12 @@ test('saisie au clavier d’un curseur : virgule ou point, bornée, au centième
   expect(lireSaisie('25', 0, 20)).toBe(20);
   expect(lireSaisie('', 0, 20)).toBeUndefined();
   expect(lireSaisie('abc', 0, 20)).toBeUndefined();
+});
+
+test('libellé de période abrégé', () => {
+  expect(libelleCourt('1er Trimestre')).toBe('T1');
+  expect(libelleCourt('3ème Trimestre')).toBe('T3');
+  expect(libelleCourt('2nd semestre')).toBe('S2');
+  expect(libelleCourt('Année')).toBe('Année');
+  expect(libelleCourt('Relevé de mi-trimestre')).toBe('Relevé de mi-trimestre');
 });

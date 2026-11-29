@@ -31,6 +31,12 @@ export function lireNombre(s: string): number | undefined {
   return Number(t);
 }
 
+/** Libellé de période abrégé pour une barre de titre : « 1er Trimestre » → « T1 », « 2ème semestre » → « S2 » ; le reste tel quel. */
+export function libelleCourt(libelle: string): string {
+  const m = /^\s*(\d+)\s*(?:er|ère|e|ème|eme|nd|nde)?\s+(trimestre|semestre)\b/i.exec(libelle);
+  return m ? `${m[2]![0]!.toUpperCase()}${m[1]}` : libelle;
+}
+
 /** Saisie au clavier d'un curseur : nombre lu (« 12,5 »), ramené dans [min, max], au centième ; illisible → undefined. */
 export function lireSaisie(s: string, min: number, max: number): number | undefined {
   const v = lireNombre(s);
