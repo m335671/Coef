@@ -35,7 +35,7 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 
-import { ecart as formatEcart, lireSaisie, moyenne as formatMoyenne } from './format';
+import { ecart as formatEcart, libelleCourt, lireSaisie, moyenne as formatMoyenne } from './format';
 import { CIBLE, duree, espace, police, rayon, taille, useCouleurs } from './theme';
 
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
@@ -522,11 +522,14 @@ export function Deroulant<T extends string | number>({
   valeur,
   onChange,
   libelle,
+  compact,
 }: {
   groupes: GroupeOptions<T>[];
   valeur: T;
   onChange: (v: T) => void;
   libelle: string;
+  /** Version courte pour une barre de titre : libellé abrégé (« T1 »), texte plus petit. La feuille reste complète. */
+  compact?: boolean;
 }) {
   const c = useCouleurs();
   const [ouvert, setOuvert] = useState(false);
@@ -534,8 +537,13 @@ export function Deroulant<T extends string | number>({
   const courant = groupes.flatMap((g) => g.options).find((o) => o.cle === valeur);
   return (
     <>
-      <Presse libelleAccessible={`${libelle} : ${courant?.libelle ?? ''}. Changer`} onPress={() => setOuvert(true)} style={[styles.deroulant, { backgroundColor: c.teinte100 }]}>
-        <Text style={{ fontFamily: police.fort, fontSize: 15, color: c.accentEncre }}>{courant?.libelle ?? libelle}</Text>
+      <Presse
+        libelleAccessible={`${libelle} : ${courant?.libelle ?? ''}. Changer`}
+        onPress={() => setOuvert(true)}
+        style={[styles.deroulant, ...(compact ? [styles.deroulantCompact] : []), { backgroundColor: c.teinte100 }]}>
+        <Text style={{ fontFamily: police.fort, fontSize: compact ? 13 : 15, color: c.accentEncre }}>
+          {compact && courant ? libelleCourt(courant.libelle) : (courant?.libelle ?? libelle)}
+        </Text>
         <Svg width={16} height={16} viewBox="0 0 24 24" fill="none" stroke={c.accentEncre} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
           <Path d="M6 9l6 6 6-6" />
         </Svg>
@@ -936,6 +944,7 @@ const styles = StyleSheet.create({
   rangeeCurseur: { flexDirection: 'row', alignItems: 'center', gap: espace.m },
   saisie: { width: 76, height: 44, borderWidth: 1, borderRadius: 12, textAlign: 'center', fontFamily: police.moyen, fontSize: 16, fontVariant: ['tabular-nums'] },
   deroulant: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: rayon.controle, alignSelf: 'flex-start' },
+  deroulantCompact: { minHeight: CIBLE, paddingHorizontal: 10, gap: 2, alignSelf: 'center' },
   voile: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(4,20,18,0.45)' },
   feuille: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: espace.l, paddingTop: espace.s, gap: espace.m, width: '100%', maxWidth: 640, alignSelf: 'center' },
   poignee: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: espace.s },

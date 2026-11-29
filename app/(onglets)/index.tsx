@@ -12,12 +12,13 @@ import { useCouleurMatiere } from '@/features/notes/familles';
 import { useNotes } from '@/features/notes/store';
 import { useSimulation } from '@/features/notes/simulation';
 import { usePeriode } from '@/features/notes/periode';
-import { evolution, vueNotes } from '@/features/notes/vue';
+import { evolution, groupesPeriodes, periodesAffichees, vueNotes } from '@/features/notes/vue';
 import { useDonnee, useDonneesED } from '@/features/vie/store';
 import { libelleMatiere } from '@/sync/annonce';
 import {
   BoutonRond,
   Courbe,
+  Deroulant,
   Ecart,
   Ecran,
   EnTete,
@@ -72,7 +73,8 @@ export default function Accueil() {
   const pret = (e?: { valeur?: unknown; chargement?: boolean }) => !demarrage && (e?.valeur !== undefined || e?.chargement === false);
   const occupe = !!etatNotes?.chargement || !!etatEdt?.chargement || !!etatDevoirs?.chargement;
 
-  const [periode] = usePeriode(id, instantane?.donnees, aujourdhui);
+  const [periode, setPeriode] = usePeriode(id, instantane?.donnees, aujourdhui);
+  const periodes = instantane ? periodesAffichees(instantane.donnees) : [];
   const vue = useMemo(() => (instantane && periode ? vueNotes(instantane, periode) : undefined), [instantane, periode]);
 
   const restants = cours.filter((x) => !x.annule && x.fin > maintenant).sort((a, b) => a.debut.localeCompare(b.debut));
@@ -119,6 +121,9 @@ export default function Accueil() {
           titre="Aujourd’hui"
           action={
             <View style={{ flexDirection: 'row', gap: espace.s }}>
+              {periodes.length > 0 && periode ? (
+                <Deroulant compact libelle="Période" groupes={groupesPeriodes(periodes)} valeur={periode} onChange={setPeriode} />
+              ) : null}
               <BoutonRond libelle={occupe ? 'Actualisation en cours' : 'Tout actualiser'} onPress={() => !occupe && tout(true)}>
                 <View style={{ opacity: occupe ? 0.35 : 1 }}>
                   <IconeActualiser />
