@@ -1,4 +1,4 @@
-import { ajouterJours, ecart, heure, jour, jourCourt, jourLong, lireNombre, lundiDe, moyenne } from '../format';
+import { ajouterJours, ecart, heure, jour, jourCourt, jourLong, lireNombre, lireSaisie, lundiDe, moyenne } from '../format';
 
 test('dates : lundi de la semaine, jours relatifs, libellés', () => {
   expect(lundiDe('2026-11-19')).toBe('2026-11-16');
@@ -19,4 +19,12 @@ test('nombres : moyenne, écart signé, saisie', () => {
   expect(ecart(0)).toBe('0,00');
   expect(lireNombre('14,5')).toBe(14.5);
   expect(lireNombre('abc')).toBeUndefined();
+});
+
+test('saisie au clavier d’un curseur : virgule ou point, bornée, au centième', () => {
+  expect(lireSaisie('12,5', 0, 20)).toBe(12.5);
+  expect(lireSaisie('7.333', 0, 10)).toBe(7.33);
+  expect(lireSaisie('25', 0, 20)).toBe(20);
+  expect(lireSaisie('', 0, 20)).toBeUndefined();
+  expect(lireSaisie('abc', 0, 20)).toBeUndefined();
 });

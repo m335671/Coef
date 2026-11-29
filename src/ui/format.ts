@@ -31,6 +31,12 @@ export function lireNombre(s: string): number | undefined {
   return Number(t);
 }
 
+/** Saisie au clavier d'un curseur : nombre lu (« 12,5 »), ramené dans [min, max], au centième ; illisible → undefined. */
+export function lireSaisie(s: string, min: number, max: number): number | undefined {
+  const v = lireNombre(s);
+  return v === undefined ? undefined : Number(Math.min(Math.max(v, min), max).toFixed(2));
+}
+
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
 /** Date locale à midi (pas de décalage de fuseau) depuis « AAAA-MM-JJ… ». */
