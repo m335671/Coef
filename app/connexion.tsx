@@ -5,12 +5,15 @@ import { Switch, View } from 'react-native';
 
 import { CAPTURE } from '@/api/ecoledirecte/capture';
 import { type CleAppareil, connexion, repondreQCM } from '@/api/ecoledirecte/client';
+import { ErreurED } from '@/api/ecoledirecte/erreurs';
 import { exporterCaptures, messageErreur } from '@/features/compte/essai';
 import { useCompte } from '@/features/compte/store';
 import { diagnosticBase } from '@/storage/base';
-import { uuidAppareil } from '@/storage/secrets';
+import { renouvelerUuidAppareil, uuidAppareil } from '@/storage/secrets';
 import { Bouton, Champ, Ecran, EnTete, Ligne, Panneau, Section, Texte } from '@/ui/composants';
 import { espace, useCouleurs } from '@/ui/theme';
+
+import { effacerCookies } from '../modules/notifications-locales';
 
 type QCM = { jeton2fa: string; question: string; propositions: string[] };
 
@@ -38,7 +41,20 @@ export default function Connexion() {
 
   const seConnecter = (appareil?: CleAppareil) =>
     lancer(async () => {
-      const r = await connexion({ identifiant: identifiant.trim(), motDePasse, uuid: await uuidAppareil(), appareil });
+      const essayer = async () => connexion({ identifiant: identifiant.trim(), motDePasse, uuid: await uuidAppareil(), appareil });
+      // Connexion par mot de passe : session vierge (les cookies d'une session fermée la faisaient échouer).
+      if (!appareil) effacerCookies();
+      let r;
+      try {
+        r = await essayer();
+      } catch (e) {
+        // Erreur inattendue d'ED : un second essai comme après « Vider le stockage » (nouvel identifiant d'appareil,
+        // question de sécurité reposée). Les erreurs connues (identifiants, réseau, version) ne sont pas retentées.
+        if (appareil || !(e instanceof ErreurED && e.type === 'serveur')) throw e;
+        await renouvelerUuidAppareil();
+        effacerCookies();
+        r = await essayer();
+      }
       if (r.etape === 'qcm') return setQcm(r);
       setMotDePasse(''); // le mot de passe ne survit pas à la connexion
       await ouvrir(r.session, resterConnecte);
@@ -118,8 +134,8 @@ export default function Connexion() {
         <Bouton titre={occupe ? 'Connexion…' : 'Se connecter'} desactive={occupe || !identifiant || !motDePasse} onPress={() => seConnecter()} />
       </View>
       <Texte variante="petit" attenue>
-        Tes identifiants ne vont qu’à EcoleDirecte. Coef n’a aucun serveur : tes notes restent sur ce téléphone, chiffrées. Client
-        non officiel, non affilié à EcoleDirecte.
+        Tes identifiants ne vont qu’à EcoleDirecte. Coef n’a aucun serveur : tes notes restent sur ce téléphone, chiffrées. Client non officiel, non affilié à
+        EcoleDirecte.
       </Texte>
       {CAPTURE ? (
         <Section titre="Essai">
