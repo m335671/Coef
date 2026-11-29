@@ -35,7 +35,7 @@ import Animated, {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Line, Path } from 'react-native-svg';
 
-import { ecart as formatEcart, moyenne as formatMoyenne } from './format';
+import { ecart as formatEcart, lireSaisie, moyenne as formatMoyenne } from './format';
 import { CIBLE, duree, espace, police, rayon, taille, useCouleurs } from './theme';
 
 const EASE = Easing.bezier(0.2, 0.8, 0.2, 1);
@@ -719,23 +719,48 @@ export function Curseur({
   const plein = useAnimatedStyle(() => ({ width: `${r.value * 100}%` }));
   const pouce = useAnimatedStyle(() => ({ left: `${r.value * 100}%` }));
   const pasA = (sens: 1 | -1) => onChange(Number(Math.min(Math.max(valeur + sens * pas, min), max).toFixed(2)));
+  // Saisie au clavier, plus précise que le doigt : le texte tapé n'est appliqué qu'une fois validé.
+  const affiche = String(Number(valeur.toFixed(2))).replace('.', ',');
+  const [saisie, setSaisie] = useState<string>();
+  const valider = () => {
+    const v = saisie === undefined ? undefined : lireSaisie(saisie, min, max);
+    if (v !== undefined && v !== valeur) onChange(v);
+    setSaisie(undefined);
+  };
   return (
-    <GestureDetector gesture={geste}>
-      <View
-        accessible
-        accessibilityRole="adjustable"
-        accessibilityLabel={libelle}
-        accessibilityValue={{ text: texteValeur }}
-        accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-        onAccessibilityAction={(e) => pasA(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
-        onLayout={(e) => (largeur.value = e.nativeEvent.layout.width)}
-        style={styles.curseur}>
-        <View style={[styles.piste, { backgroundColor: c.teinte100 }]}>
-          <Animated.View style={[styles.piste, { backgroundColor: c.accent }, plein]} />
-        </View>
-        <Animated.View style={[styles.pouce, { backgroundColor: c.accent, borderColor: c.surface, shadowColor: c.ombre }, pouce]} />
+    <View style={styles.rangeeCurseur}>
+      <View style={{ flex: 1 }}>
+        <GestureDetector gesture={geste}>
+          <View
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={libelle}
+            accessibilityValue={{ text: texteValeur }}
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+            onAccessibilityAction={(e) => pasA(e.nativeEvent.actionName === 'increment' ? 1 : -1)}
+            onLayout={(e) => (largeur.value = e.nativeEvent.layout.width)}
+            style={styles.curseur}>
+            <View style={[styles.piste, { backgroundColor: c.teinte100 }]}>
+              <Animated.View style={[styles.piste, { backgroundColor: c.accent }, plein]} />
+            </View>
+            <Animated.View style={[styles.pouce, { backgroundColor: c.accent, borderColor: c.surface, shadowColor: c.ombre }, pouce]} />
+          </View>
+        </GestureDetector>
       </View>
-    </GestureDetector>
+      <TextInput
+        accessibilityLabel={`${libelle}, saisie au clavier`}
+        value={saisie ?? affiche}
+        onFocus={() => setSaisie(affiche)}
+        onChangeText={setSaisie}
+        onBlur={valider}
+        onSubmitEditing={valider}
+        keyboardType="decimal-pad"
+        returnKeyType="done"
+        selectTextOnFocus
+        maxLength={6}
+        style={[styles.saisie, { color: c.texte, borderColor: c.controle, backgroundColor: c.surface }]}
+      />
+    </View>
   );
 }
 
@@ -908,6 +933,8 @@ const styles = StyleSheet.create({
   segments: { gap: 6, paddingVertical: 2 },
   segment: { minHeight: 38, paddingHorizontal: 14, borderRadius: rayon.controle, justifyContent: 'center' },
   curseur: { height: 44, justifyContent: 'center' },
+  rangeeCurseur: { flexDirection: 'row', alignItems: 'center', gap: espace.m },
+  saisie: { width: 76, height: 44, borderWidth: 1, borderRadius: 12, textAlign: 'center', fontFamily: police.moyen, fontSize: 16, fontVariant: ['tabular-nums'] },
   deroulant: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 40, paddingHorizontal: 14, borderRadius: rayon.controle, alignSelf: 'flex-start' },
   voile: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(4,20,18,0.45)' },
   feuille: { borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingHorizontal: espace.l, paddingTop: espace.s, gap: espace.m, width: '100%', maxWidth: 640, alignSelf: 'center' },
