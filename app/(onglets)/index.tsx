@@ -142,8 +142,11 @@ export default function Accueil() {
           libelle={`Moyenne générale prévue ${g === undefined ? 'pas encore calculée' : moyenne(g)}. Ouvrir les notes`}>
           <View style={styles.rangee}>
             <Anneau valeur={g} taillePx={124} epaisseur={11} fond={c.teinte50} libelle="" reperes={reperes}>
-              {g === undefined || demarrage ? (
+              {/* Squelette tant que les notes chargent ; un trimestre sans note n'a pas de moyenne : un tiret, pas d'attente. */}
+              {!instantane || demarrage ? (
                 <Squelette largeur={64} hauteur={24} />
+              ) : g === undefined ? (
+                <Texte style={{ fontFamily: police.gras, fontSize: 24, color: c.attenue }}>—</Texte>
               ) : (
                 <Texte style={{ fontFamily: police.gras, fontSize: 24, color: c.accent, fontVariant: ['tabular-nums'] }}>{moyenne(g)}</Texte>
               )}
