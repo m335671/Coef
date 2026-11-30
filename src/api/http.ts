@@ -52,6 +52,7 @@ export function requete(url: string, init: RequestInit): Promise<Response> {
     const lancer = async () => {
       const abandon = new AbortController();
       const minuteur = setTimeout(() => abandon.abort(), DELAI_MAX_MS);
+      // Le délai couvre aussi le corps : le fetch de React Native (XHR) ne se résout qu'une fois la réponse entière reçue.
       try {
         resoudre(await fetch(cible.toString(), { ...init, signal: abandon.signal }));
       } catch {

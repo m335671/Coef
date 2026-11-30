@@ -15,7 +15,6 @@ Chaque dépendance a sa justification. Pas de kit UI, pas de SDK de collecte.
 | react-native-svg | Courbe d'évolution des moyennes et icônes en traits (aucune image distante). |
 | react-native-reanimated (+ react-native-worklets) | Animations sur le thread UI. |
 | react-native-gesture-handler | Gestes natifs (simulateur, glisser). |
-| @shopify/flash-list | Listes virtualisées. |
 | react-dom, react-native-web | Aperçu web en mode démo uniquement. |
 | zod | Validation de chaque réponse ED (API non officielle, change sans prévenir). |
 | expo-secure-store | Jetons et clés d'appareil dans le trousseau (iOS) / Keystore (Android), jamais ailleurs. |

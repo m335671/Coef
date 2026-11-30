@@ -212,6 +212,21 @@ describe('session', () => {
     expect(sauver).not.toHaveBeenCalled();
   });
 
+  test.each([
+    [517, 'version-api'],
+    [999, 'serveur'],
+  ])('reconnexion : code %s ne passe pas pour un accès refusé (%s), l’accès sera gardé', async (code, type) => {
+    fauxServeur().repond({ code });
+    expect((await erreurDe(reconnexion(session().acces))).type).toBe(type);
+  });
+
+  test('reconnexion avec l’accès le plus récent (la tâche de fond a pu le renouveler entre-temps)', async () => {
+    const s = fauxServeur().repond({ code: 525, data: {} }).repond(loginRenouvele).repond({ code: 200, data: {} });
+    const c = new ClientED(session(), jest.fn(), async () => ({ ...session().acces, accessToken: 'acces-du-fond' }));
+    await c.post('/a.awp');
+    expect(s.envois.find((e) => e.data.isReLogin === true)!.data.accesstoken).toBe('acces-du-fond');
+  });
+
   test('devoir coché : verbe put, identifiants numériques', async () => {
     const s = fauxServeur().repond({ code: 200, data: {} });
     await new ClientED({ ...session(), token: 'jeton-1' }, jest.fn()).marquerDevoirs('4242', ['501'], ['502']);

@@ -21,10 +21,10 @@ Références : Papillon (parcours ED, pièges de l'API ; ne pas reprendre son ar
 - TypeScript `strict`, pas d'`any` non justifié. Chaque réponse ED validée par un schéma Zod : réponse inattendue = erreur claire, jamais crash ni moyenne fausse silencieuse.
 - Avant chaque commit : `npm run typecheck`, `npm run lint`, `npm test`. Commits petits, en français, Conventional Commits, chacun avec le trailer `Co-Authored-By: m335671 <110462702+m335671@users.noreply.github.com>`.
 - Chaque dépendance justifiée dans `docs/DEPENDANCES.md`. Pas de kit UI complet : design system maison.
-- Perf : démarrage à froid rapide, FlashList, animations Reanimated sur le thread UI.
+- Perf : démarrage à froid rapide, animations Reanimated sur le thread UI ; FlashList (à installer alors) dès qu'une liste devient longue, aucune ne l'est aujourd'hui.
 
 ## Stack
-Expo SDK 58 (nouvelle architecture), TypeScript, expo-router (routes dans `app/`). Reanimated, Gesture Handler, FlashList. expo-sqlite (SQLCipher), expo-secure-store, expo-local-authentication, expo-notifications (locales), expo-background-task. Zustand au-dessus de la base (source de vérité). Jest (jest-expo) + fast-check.
+Expo SDK 58 (nouvelle architecture), TypeScript, expo-router (routes dans `app/`). Reanimated, Gesture Handler. expo-sqlite (SQLCipher), expo-secure-store, expo-local-authentication, expo-notifications (locales), expo-background-task. Zustand au-dessus de la base (source de vérité). Jest (jest-expo) + fast-check.
 - Branche de travail : `recipe`. Push sur `recipe` autorisé sans redemander. Publier une version : PR `recipe` → `main`, fusion en squash, puis workflow `release` lancé à la main sur `main` avec la version X.Y.Z (il crée le tag ; pousser un tag depuis le conteneur cloud échoue), puis réaligner `recipe` sur `main`.
 - Builds natifs : APK local (recette dans `docs/REPRISE.md`) pour les essais ; APK publiés par le workflow `release` (tag `vX.Y.Z`, signés avec la clé de Coef, suivis par Obtainium). Pas d'EAS. IPA iOS non signé : workflow `ipa`, **lancé à la main seulement** (build macOS coûteux), il construit le tag d'une release et l'y ajoute ; ne jamais le lancer sans demande explicite.
 - Web (`npx expo start --web`) : aperçu visuel en mode démo seulement (l'API ED refuse le navigateur, CORS). Le web est toujours en démo (`src/demo`). Sur mobile : `EXPO_PUBLIC_DEMO=1`.
