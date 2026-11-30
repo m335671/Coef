@@ -12,6 +12,7 @@ import { useCouleurMatiere } from '@/features/notes/familles';
 import { useNotes } from '@/features/notes/store';
 import { useSimulation } from '@/features/notes/simulation';
 import { usePeriode } from '@/features/notes/periode';
+import { parSaisie } from '@/features/notes/ordre';
 import { evolution, groupesPeriodes, periodesAffichees, vueNotes } from '@/features/notes/vue';
 import { useDonnee, useDonneesED } from '@/features/vie/store';
 import { libelleMatiere } from '@/sync/annonce';
@@ -100,7 +101,7 @@ export default function Accueil() {
       .filter((n) => ids.has(n.id))
       // Les dernières reçues (date de saisie par le professeur), pas les derniers devoirs : une note d'un vieux
       // contrôle saisie aujourd'hui apparaît en tête.
-      .sort((a, b) => (b.dateSaisie ?? b.date).localeCompare(a.dateSaisie ?? a.date) || b.date.localeCompare(a.date))
+      .sort(parSaisie)
       .slice(0, 4);
   }, [vue, instantane]);
   const nouvelles = new Set(vue?.nouvelles.map((n) => n.id));
