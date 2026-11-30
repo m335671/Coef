@@ -50,7 +50,8 @@ export default function Connexion() {
       } catch (e) {
         // Erreur inattendue d'ED : un second essai comme après « Vider le stockage » (nouvel identifiant d'appareil,
         // question de sécurité reposée). Les erreurs connues (identifiants, réseau, version) ne sont pas retentées.
-        if (appareil || !(e instanceof ErreurED && e.type === 'serveur')) throw e;
+        // Une panne (« HTTP 503 ») n'est pas un état d'appareil à repartir de zéro : seul un code d'ED l'est.
+        if (appareil || !(e instanceof ErreurED && e.type === 'serveur' && e.detail?.startsWith('code'))) throw e;
         await renouvelerUuidAppareil();
         effacerCookies();
         r = await essayer();

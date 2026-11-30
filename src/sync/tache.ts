@@ -69,7 +69,7 @@ export async function synchroniserComptes(): Promise<number> {
       continue;
     }
     await sauverAcces(id, session.acces); // l'accessToken précédent ne sert plus
-    const client = new ClientED(session, (a) => sauverAcces(id, a));
+    const client = new ClientED(session, (a) => sauverAcces(id, a), () => lireAcces(id));
     const eleves = session.comptes.map(versProfil).flatMap((p) => p.eleves);
     for (const e of eleves) {
       const prenom = eleves.length > 1 ? e.prenom : undefined;

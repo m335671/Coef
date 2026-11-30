@@ -179,7 +179,11 @@ export async function reconnexion(acces: Acces): Promise<Session> {
     },
     {},
   );
-  if (r.code !== CODE.OK) throw new ErreurED('session-expiree', `relogin code ${r.code}`);
+  // Seuls ces codes disent que l'accès est mort (il sera oublié). Une version refusée (517) ou un code inconnu
+  // n'est pas un refus de l'accès : verifierCode les signale tels quels, et l'accès est gardé.
+  if (r.code === CODE.IDENTIFIANTS || r.code === CODE.QCM || r.code === CODE.JETON_INVALIDE || r.code === CODE.JETON_EXPIRE)
+    throw new ErreurED('session-expiree', `relogin code ${r.code}`);
+  verifierCode(r.code);
   return ouvrirSession(r, acces);
 }
 
@@ -194,6 +198,11 @@ export class ClientED {
     private session: Session,
     /** Appelé à chaque rotation de l'accessToken, pour le sauvegarder. */
     private readonly surNouvelAcces: (acces: Acces) => Promise<void> | void,
+    /**
+     * Accès le plus récent (SecureStore). La tâche de fond a pu se reconnecter pendant que l'app gardait ce client :
+     * l'accessToken en mémoire est alors déjà consommé.
+     */
+    private readonly dernierAcces?: () => Promise<Acces | null>,
   ) {}
 
   get comptes(): CompteED[] {
@@ -215,7 +224,7 @@ export class ClientED {
   private renouveler(): Promise<void> {
     this.renouvellement ??= (async () => {
       try {
-        this.session = await reconnexion(this.session.acces);
+        this.session = await reconnexion((await this.dernierAcces?.()) ?? this.session.acces);
         await this.surNouvelAcces(this.session.acces);
       } finally {
         this.renouvellement = undefined;

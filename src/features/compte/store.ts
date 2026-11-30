@@ -92,7 +92,7 @@ export const useCompte = create<EtatCompte>((set, get) => ({
     const sauver = resterConnecte ? (a: Session['acces']) => sauverAcces(id, a) : () => undefined;
     await sauver(session.acces);
     const profils = session.comptes.map(versProfil);
-    set({ client: new ClientED(session, sauver), idCompte: id, profils, horsLigne: false, expiree: false });
+    set({ client: new ClientED(session, sauver, resterConnecte ? () => lireAcces(id) : undefined), idCompte: id, profils, horsLigne: false, expiree: false });
     // Synchro et notifications en arrière-plan seulement pour un compte gardé (sinon pas d'accès pour se reconnecter).
     if (resterConnecte) {
       await ecrirePreference(`profils.${id}`, profils); // dans la base chiffrée, pour ouvrir hors ligne
