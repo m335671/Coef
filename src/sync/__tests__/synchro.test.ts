@@ -1,7 +1,7 @@
 import type { DonneesNotes, Note } from '@/domain/types';
 import type { Instantane } from '@/storage/base';
 
-import { annonce, annonceDocuments, annonceMessages, annonceVieScolaire, nouveaux, nouveauxMessages } from '../annonce';
+import { annonce, annonceDocuments, annonceMessages, nouveaux, nouveauxMessages } from '../annonce';
 import { comparer, DELAI_MIN_MS, synchroniser } from '../synchro';
 
 const note = (id: string, matiereCode: string, valeurBrute: string, extra: Partial<Note> = {}): Note => ({
@@ -174,7 +174,7 @@ describe('messages', () => {
   });
 });
 
-describe('documents et vie scolaire', () => {
+describe('documents', () => {
   test('nouveaux : rien la première fois, puis les clés inconnues', () => {
     expect(nouveaux(undefined, [1], String)).toEqual([]);
     expect(nouveaux([1, 2], [3, 1, 2, 4], String)).toEqual([3, 4]);
@@ -185,7 +185,5 @@ describe('documents et vie scolaire', () => {
     expect(annonceDocuments([])).toBeUndefined();
     expect(annonceDocuments([doc('1', 'Bulletin T1')], 'Alex')).toEqual({ titre: 'Alex : nouveau document', texte: 'Bulletin T1' });
     expect(annonceDocuments([doc('1', 'A'), doc('2', 'B')])!.titre).toBe('2 nouveaux documents');
-    const evt = { id: '1', type: 'retard' as const, date: '2026-12-08', libelle: 'Retard', motif: 'Transport' };
-    expect(annonceVieScolaire([evt])).toEqual({ titre: 'vie scolaire, nouvel élément', texte: 'Retard (Transport)' });
   });
 });
