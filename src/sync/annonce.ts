@@ -1,6 +1,6 @@
 // Texte des notifications de nouvelles notes. Moyenne toujours étiquetée « prévue ».
 import { arrondi } from '@/domain/moyennes/moteur';
-import type { DonneesNotes, Message, Note } from '@/domain/types';
+import type { DocumentEleve, DonneesNotes, EvenementVieScolaire, Message, Note } from '@/domain/types';
 
 import type { Comparaison } from './synchro';
 
@@ -67,9 +67,30 @@ export function annonceMessages(nouveaux: Message[], prenom?: string): { titre: 
   return { titre: `${pour}${nouveaux.length} nouveaux messages`, texte: `de ${[...new Set(nouveaux.map((m) => m.de))].join(', ')}` };
 }
 
-/** Messages arrivés depuis la liste précédente, non lus. Sans liste précédente (première fois), aucun. */
-export function nouveauxMessages(avant: Message[] | undefined, apres: Message[]): Message[] {
+/** Éléments arrivés depuis la liste précédente. Sans liste précédente (première fois), aucun. */
+export function nouveaux<T>(avant: T[] | undefined, apres: T[], cle: (x: T) => string): T[] {
   if (!avant) return [];
-  const connus = new Set(avant.map((m) => m.id));
-  return apres.filter((m) => !connus.has(m.id) && !m.lu);
+  const connus = new Set(avant.map(cle));
+  return apres.filter((x) => !connus.has(cle(x)));
+}
+
+/** Messages arrivés depuis la liste précédente, non lus. */
+export const nouveauxMessages = (avant: Message[] | undefined, apres: Message[]): Message[] => nouveaux(avant, apres, (m) => m.id).filter((m) => !m.lu);
+
+/** Clé d'un document : l'id seul n'est unique que par type. */
+export const cleDocument = (d: DocumentEleve) => `${d.type}-${d.id}`;
+
+type Annonce = { titre: string; texte: string };
+const pour = (prenom?: string) => (prenom ? `${prenom} : ` : '');
+
+export function annonceDocuments(docs: DocumentEleve[], prenom?: string): Annonce | undefined {
+  if (!docs.length) return undefined;
+  const titre = docs.length === 1 ? 'nouveau document' : `${docs.length} nouveaux documents`;
+  return { titre: `${pour(prenom)}${titre}`, texte: docs.map((d) => d.libelle).join(', ') };
+}
+
+export function annonceVieScolaire(evts: EvenementVieScolaire[], prenom?: string): Annonce | undefined {
+  if (!evts.length) return undefined;
+  const titre = evts.length === 1 ? 'vie scolaire, nouvel élément' : `vie scolaire, ${evts.length} nouveaux éléments`;
+  return { titre: `${pour(prenom)}${titre}`, texte: evts.map((e) => (e.motif ? `${e.libelle} (${e.motif})` : e.libelle)).join(', ') };
 }
