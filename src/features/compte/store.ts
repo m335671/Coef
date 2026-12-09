@@ -1,12 +1,14 @@
 import { create } from 'zustand';
 
-import { ClientED, reconnexion, type Session } from '@/api/ecoledirecte/client';
+import { ClientED, type Session } from '@/api/ecoledirecte/client';
 import { ErreurED } from '@/api/ecoledirecte/erreurs';
 import { versProfil } from '@/api/ecoledirecte/mapping';
 import type { Profil } from '@/domain/types';
 import { ecrirePreference, effacerBase, lirePreference } from '@/storage/base';
 import { comptesEnregistres, lireAcces, oublierCompte, sauverAcces, toutEffacerSecrets } from '@/storage/secrets';
 import { activerSynchroAuto, desactiverSynchroAuto } from '@/sync/tache';
+
+import { reconnecter } from './acces';
 
 import { demanderAutorisation } from '../../../modules/notifications-locales';
 import { effacerFichiers } from '../vie/fichiers';
@@ -59,23 +61,21 @@ export const useCompte = create<EtatCompte>((set, get) => ({
     reprise ??= (async () => {
       // shortcut: reprend le premier compte enregistré ; un sélecteur viendra s'il y a plusieurs comptes de connexion.
       const id = (await comptesEnregistres())[0];
-      const acces = id ? await lireAcces(id) : null;
-      if (!id || !acces) return false;
+      if (!id || !(await lireAcces(id))) return false;
       try {
-        const session = await reconnexion(acces);
-        await sauverAcces(id, session.acces); // l'accessToken précédent ne sert plus
+        const session = await reconnecter(id);
         await get().ouvrir(session, true);
         return true;
       } catch (e) {
         // Accès refusé par ED : il ne resservira pas. Le garder faisait retenter la reconnexion à chaque retour dans
         // l'app et à chaque vérification de fond, y compris pendant la nouvelle connexion par mot de passe.
         if (e instanceof ErreurED && e.type === 'session-expiree') {
-          await oublierCompte(id);
           set({ expiree: true });
           throw e;
         }
-        // Hors ligne : on ouvre sur le cache plutôt que de renvoyer vers la connexion.
-        const profils = e instanceof ErreurED && e.type === 'reseau' ? await lirePreference<Profil[]>(`profils.${id}`, []) : [];
+        // Hors ligne ou ED en panne (maintenance de nuit…) : l'accès reste bon, on ouvre sur le cache plutôt que de
+        // renvoyer vers la connexion ; la reconnexion sera retentée à la prochaine synchro.
+        const profils = await lirePreference<Profil[]>(`profils.${id}`, []);
         if (profils.length === 0) {
           if (get().horsLigne) set({ expiree: true });
           throw e;
@@ -92,7 +92,7 @@ export const useCompte = create<EtatCompte>((set, get) => ({
     const sauver = resterConnecte ? (a: Session['acces']) => sauverAcces(id, a) : () => undefined;
     await sauver(session.acces);
     const profils = session.comptes.map(versProfil);
-    set({ client: new ClientED(session, sauver, resterConnecte ? () => lireAcces(id) : undefined), idCompte: id, profils, horsLigne: false, expiree: false });
+    set({ client: new ClientED(session, sauver, resterConnecte ? () => reconnecter(id) : undefined), idCompte: id, profils, horsLigne: false, expiree: false });
     // Synchro et notifications en arrière-plan seulement pour un compte gardé (sinon pas d'accès pour se reconnecter).
     if (resterConnecte) {
       await ecrirePreference(`profils.${id}`, profils); // dans la base chiffrée, pour ouvrir hors ligne

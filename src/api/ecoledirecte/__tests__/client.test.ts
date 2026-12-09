@@ -220,11 +220,12 @@ describe('session', () => {
     expect((await erreurDe(reconnexion(session().acces))).type).toBe(type);
   });
 
-  test('reconnexion avec l’accès le plus récent (la tâche de fond a pu le renouveler entre-temps)', async () => {
-    const s = fauxServeur().repond({ code: 525, data: {} }).repond(loginRenouvele).repond({ code: 200, data: {} });
-    const c = new ClientED(session(), jest.fn(), async () => ({ ...session().acces, accessToken: 'acces-du-fond' }));
-    await c.post('/a.awp');
-    expect(s.envois.find((e) => e.data.isReLogin === true)!.data.accesstoken).toBe('acces-du-fond');
+  test('jeton expiré : la reconnexion partagée est utilisée quand elle est fournie', async () => {
+    const s = fauxServeur().repond({ code: 525, data: {} }).repond({ code: 200, data: {} });
+    const relogin = jest.fn(async () => ({ ...session(), token: 'jeton-partage' }));
+    await new ClientED(session(), jest.fn(), relogin).post('/a.awp');
+    expect(relogin).toHaveBeenCalledTimes(1);
+    expect(s.envois[1]!.entetes['X-Token']).toBe('jeton-partage');
   });
 
   test('devoir coché : verbe put, identifiants numériques', async () => {
