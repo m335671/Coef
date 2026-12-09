@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import type { Devoir } from '@/domain/types';
-import { marquerDevoir, useDonnee } from '@/features/vie/store';
+import { marquerDevoirs, useDonnee } from '@/features/vie/store';
 import { Coche, Ecran, EnTete, Entree, Ligne, Panneau, Pastille, Section, Texte } from '@/ui/composants';
 import { jour, jourLong } from '@/ui/format';
 import { espace, useCouleurs } from '@/ui/theme';
@@ -37,7 +37,7 @@ export default function DetailDevoir() {
           coche={d.effectue}
           onChange={(v) => {
             setErreur(false);
-            marquerDevoir(eleve, d.id, v).catch(() => setErreur(true));
+            marquerDevoirs(eleve, [d.id], v).catch(() => setErreur(true));
           }}
         />
         {erreur ? (

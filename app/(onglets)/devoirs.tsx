@@ -7,10 +7,10 @@ import { ErreurED } from '@/api/ecoledirecte/erreurs';
 import { devoirsDemo } from '@/demo/vie';
 import type { Devoir } from '@/domain/types';
 import { useEleveActif, useEleves } from '@/features/compte/eleves';
-import { marquerDevoir, useDonnee, useDonneesED } from '@/features/vie/store';
-import { Bouton, BoutonRond, Coche, Ecran, EnTete, Entree, IconeActualiser, ListeSquelette, Pastille, Presse, Section, Segments, Texte } from '@/ui/composants';
+import { marquerDevoirs, useDonnee, useDonneesED } from '@/features/vie/store';
+import { Bouton, BoutonRond, Coche, Ecran, EnTete, Entree, Feuille, IconeMenu, ListeSquelette, Pastille, Presse, Section, Segments, Texte } from '@/ui/composants';
 import { ajouterJours, iso, jourLong } from '@/ui/format';
-import { espace, rayon, useCouleurs } from '@/ui/theme';
+import { espace, police, rayon, useCouleurs } from '@/ui/theme';
 
 export default function Devoirs() {
   const c = useCouleurs();
@@ -31,30 +31,61 @@ export default function Devoirs() {
   const devoirs = tous.filter((d) => d.pour >= aujourdhui);
   const passes = tous.filter((d) => d.pour < aujourdhui);
   const grouper = (l: Devoir[]) => [...new Set(l.map((d) => d.pour))].map((pour) => ({ pour, liste: l.filter((d) => d.pour === pour) }));
-  const parJour = [...grouper(devoirs), ...(voirPasses ? grouper(passes).reverse() : [])];
+  const aVenir = grouper(devoirs);
+  // Jours passés sous le bouton qui les montre : il sépare toujours l'à venir (au-dessus) du passé (en dessous).
+  const parJour = [...aVenir, ...(voirPasses ? grouper(passes).reverse() : [])];
   const restants = devoirs.filter((d) => !d.effectue).length;
+  const passesNonFaits = passes.filter((d) => !d.effectue).map((d) => d.id);
   const [erreurCoche, setErreurCoche] = useState<string>();
-  const cocher = (id: string, fait: boolean) => {
+  const [menu, setMenu] = useState(false);
+  const cocher = (ids: string[], fait: boolean) => {
     setErreurCoche(undefined);
-    marquerDevoir(eleve!.id, id, fait).catch(() => setErreurCoche('ED n’a pas accepté la coche : le devoir est remis comme avant.'));
+    marquerDevoirs(eleve!.id, ids, fait).catch(() =>
+      setErreurCoche(`ED n’a pas accepté la coche : ${ids.length > 1 ? 'les devoirs sont remis' : 'le devoir est remis'} comme avant.`),
+    );
   };
+  const actualiser = () => eleve && !etat?.chargement && charger(cle, (cl) => cl.devoirs(eleve.id), devoirsDemo, true);
+  const boutonPasses =
+    passes.length > 0 ? (
+      <Bouton
+        key="passes"
+        variante="texte"
+        titre={voirPasses ? 'Masquer les jours passés' : `Voir les jours passés (${passes.length} devoir${passes.length > 1 ? 's' : ''})`}
+        onPress={() => setVoirPasses(!voirPasses)}
+      />
+    ) : null;
 
   return (
-    <Ecran>
+    <Ecran actualiser={eleve ? { enCours: !!etat?.chargement && !!etat.valeur, onActualiser: () => void actualiser() } : undefined}>
       <EnTete
         titre="Devoirs"
         action={
           eleve ? (
-            <BoutonRond
-              libelle={etat?.chargement ? 'Chargement en cours' : 'Actualiser les devoirs'}
-              onPress={() => !etat?.chargement && charger(cle, (cl) => cl.devoirs(eleve.id), devoirsDemo, true)}>
-              <View style={{ opacity: etat?.chargement ? 0.35 : 1 }}>
-                <IconeActualiser />
-              </View>
+            <BoutonRond libelle="Plus d’actions" onPress={() => setMenu(true)}>
+              <IconeMenu />
             </BoutonRond>
           ) : undefined
         }
       />
+      <Feuille visible={menu} onFermer={() => setMenu(false)} titre="Devoirs">
+        <Presse
+          onPress={() => {
+            setMenu(false);
+            cocher(passesNonFaits, true);
+          }}
+          desactive={passesNonFaits.length === 0}
+          libelleAccessible="Marquer tous les devoirs passés comme faits"
+          style={styles.option}>
+          <Texte variante="liste" style={{ fontFamily: police.fort, color: passesNonFaits.length ? c.texte : c.attenue }}>
+            Marquer tous les devoirs passés comme faits
+          </Texte>
+          <Texte variante="petit" attenue>
+            {passesNonFaits.length
+              ? `${passesNonFaits.length} devoir${passesNonFaits.length > 1 ? 's' : ''} passé${passesNonFaits.length > 1 ? 's' : ''} non coché${passesNonFaits.length > 1 ? 's' : ''}`
+              : 'Tous les devoirs passés sont déjà cochés'}
+          </Texte>
+        </Presse>
+      </Feuille>
       {eleves.length > 1 && eleve ? (
         <Entree rang={1}>
           <Segments libelle="Élève" options={eleves.map((e) => ({ cle: e.id, libelle: e.prenom }))} valeur={eleve.id} onChange={choisirEleve} />
@@ -88,7 +119,8 @@ export default function Devoirs() {
               Aucun devoir à venir.
             </Texte>
           ) : null}
-          {parJour.map(({ pour, liste }, i) => (
+          {parJour.map(({ pour, liste }, i) => [
+            i === aVenir.length ? boutonPasses : null,
             <Section
               key={pour}
               titre={
@@ -126,7 +158,7 @@ export default function Devoirs() {
                           {d.matiere}
                         </Texte>
                         {d.interrogation ? <Pastille texte="Interro" fond={c.surface} encre={c.negatif} /> : null}
-                        <Coche libelle="Fait" coche={d.effectue} onChange={(v) => cocher(d.id, v)} />
+                        <Coche libelle="Fait" coche={d.effectue} onChange={(v) => cocher([d.id], v)} />
                       </View>
                       {d.contenu ? (
                         <Texte variante="liste" numberOfLines={3} style={{ color: d.effectue ? c.attenue : c.texte }}>
@@ -141,15 +173,9 @@ export default function Devoirs() {
                   );
                 })}
               </View>
-            </Section>
-          ))}
-          {passes.length > 0 ? (
-            <Bouton
-              variante="texte"
-              titre={voirPasses ? 'Masquer les jours passés' : `Voir les jours passés (${passes.length} devoir${passes.length > 1 ? 's' : ''})`}
-              onPress={() => setVoirPasses(!voirPasses)}
-            />
-          ) : null}
+            </Section>,
+          ])}
+          {parJour.length === aVenir.length ? boutonPasses : null}
         </>
       )}
     </Ecran>
@@ -164,4 +190,5 @@ const styles = StyleSheet.create({
     gap: espace.xs,
   },
   rangee: { flexDirection: 'row', alignItems: 'center', gap: espace.s },
+  option: { minHeight: 52, borderRadius: 14, paddingHorizontal: espace.m, paddingVertical: espace.s, justifyContent: 'center', gap: 2 },
 });
