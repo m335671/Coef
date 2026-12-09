@@ -36,6 +36,7 @@ test('avec un cache : ouvre sans attendre ED, une seule reconnexion de fond mêm
   await expect(useCompte.getState().demarrer()).resolves.toBe(true);
   expect(useCompte.getState().horsLigne).toBe(true);
   void useCompte.getState().restaurer();
+  await new Promise((r) => setTimeout(r, 0));
   expect(mockReconnexion).toHaveBeenCalledTimes(1);
   finir({ acces: {}, comptes: [{ idLogin: 7, main: true }] });
   await new Promise((r) => setTimeout(r, 0));
@@ -44,7 +45,7 @@ test('avec un cache : ouvre sans attendre ED, une seule reconnexion de fond mêm
 
 test('accès refusé pendant la reconnexion de fond : retour à la connexion', async () => {
   mockProfils = [{ id: '7', prenom: 'A' }];
-  mockReconnexion.mockRejectedValue(new ErreurED('identifiants'));
+  mockReconnexion.mockRejectedValue(new ErreurED('session-expiree', 'relogin code 505'));
   await useCompte.getState().demarrer();
   await new Promise((r) => setTimeout(r, 0));
   expect(useCompte.getState().expiree).toBe(true);
@@ -58,9 +59,9 @@ test('accès refusé par ED (session expirée) : oublié, pour ne plus le retent
   expect(useCompte.getState().expiree).toBe(true);
 });
 
-test('réseau coupé : l’accès est gardé', async () => {
+test.each([new ErreurED('reseau'), new ErreurED('serveur', 'code 999')])('%s : l’accès est gardé, ouvert sur le cache', async (e) => {
   mockProfils = [{ id: '7', prenom: 'A' }];
-  mockReconnexion.mockRejectedValue(new ErreurED('reseau'));
+  mockReconnexion.mockRejectedValue(e);
   await expect(useCompte.getState().restaurer()).resolves.toBe(true);
   expect(mockOublier).not.toHaveBeenCalled();
   expect(useCompte.getState().horsLigne).toBe(true);

@@ -199,10 +199,10 @@ export class ClientED {
     /** Appelé à chaque rotation de l'accessToken, pour le sauvegarder. */
     private readonly surNouvelAcces: (acces: Acces) => Promise<void> | void,
     /**
-     * Accès le plus récent (SecureStore). La tâche de fond a pu se reconnecter pendant que l'app gardait ce client :
-     * l'accessToken en mémoire est alors déjà consommé.
+     * Reconnexion partagée (features/compte/acces), avec l'accès le plus récent : la tâche de fond a pu se reconnecter
+     * pendant que l'app gardait ce client, l'accessToken en mémoire est alors déjà consommé.
      */
-    private readonly dernierAcces?: () => Promise<Acces | null>,
+    private readonly relogin?: () => Promise<Session>,
   ) {}
 
   get comptes(): CompteED[] {
@@ -224,7 +224,7 @@ export class ClientED {
   private renouveler(): Promise<void> {
     this.renouvellement ??= (async () => {
       try {
-        this.session = await reconnexion((await this.dernierAcces?.()) ?? this.session.acces);
+        this.session = await (this.relogin ? this.relogin() : reconnexion(this.session.acces));
         await this.surNouvelAcces(this.session.acces);
       } finally {
         this.renouvellement = undefined;
@@ -286,14 +286,14 @@ export class ClientED {
    * Documents de l'élève (bulletins, certificats…), de cette année puis des années passées, en remontant tant qu'ED
    * en donne de nouveaux. Pour un compte parent, filtrés sur l'enfant. Format des années : hypothèse, docs/API-ED.md.
    */
-  async documents(eleveId?: string, aujourdhui = jourLocal()): Promise<DocumentEleve[]> {
+  async documents(eleveId?: string, aujourdhui = jourLocal(), archives = ANNEES_ARCHIVES): Promise<DocumentEleve[]> {
     const lire = async (archive?: string) =>
       versDocuments(valider(documentsED, (await this.post(`/elevesDocuments.awp?archive=${archive ?? ''}`, {})) ?? {}, 'elevesDocuments'), eleveId, archive);
     const tous = await lire();
     const vus = new Set(tous.map((d) => `${d.type}-${d.id}`));
     let a = Number(anneeScolaire(aujourdhui).slice(0, 4));
     // ponytail: on s'arrête à la première année vide ; une année sans document au milieu cacherait les plus anciennes.
-    for (let i = 0; i < ANNEES_ARCHIVES; i++) {
+    for (let i = 0; i < archives; i++) {
       a -= 1;
       let liste: DocumentEleve[];
       try {

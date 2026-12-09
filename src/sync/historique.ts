@@ -49,3 +49,13 @@ export function regularite(h: readonly BilanFond[], maintenant: Date): { irregul
     return { irregulier: true, raison: `une vérification toutes les ${heures(mediane)} environ, au lieu d’une par heure` };
   return { irregulier: false };
 }
+
+/** Échecs d'affilée parmi les dernières vérifications lancées par Android (les tests ne comptent pas). */
+export function echecsConsecutifs(h: readonly BilanFond[]): number {
+  let n = 0;
+  for (const b of h.filter((x) => !x.test)) {
+    if (b.resultat !== 'echec') break;
+    n++;
+  }
+  return n;
+}

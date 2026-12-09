@@ -813,6 +813,18 @@ export function IconeActualiser() {
   );
 }
 
+/** Trois points (menu d'actions). */
+export function IconeMenu() {
+  const c = useCouleurs();
+  return (
+    <Svg width={20} height={20} viewBox="0 0 24 24" fill={c.accent}>
+      <Circle cx={5} cy={12} r={1.8} />
+      <Circle cx={12} cy={12} r={1.8} />
+      <Circle cx={19} cy={12} r={1.8} />
+    </Svg>
+  );
+}
+
 /** L'heure qui avance : un nouveau rendu à chaque changement de minute. */
 export function useMinute(): Date {
   const [d, setD] = useState(() => new Date());

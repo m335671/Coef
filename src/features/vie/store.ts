@@ -49,22 +49,22 @@ export function useDonnee<T>(cle: string): EtatDonnee<T> | undefined {
 }
 
 /**
- * Coche ou décoche un devoir : affiché tout de suite, envoyé à ED, remis comme avant si ED refuse.
+ * Coche ou décoche des devoirs : affiché tout de suite, envoyé à ED en un appel, remis comme avant si ED refuse.
  * En démo, seulement à l'écran.
  */
-export async function marquerDevoir(eleveId: string, id: string, fait: boolean): Promise<void> {
+export async function marquerDevoirs(eleveId: string, ids: string[], fait: boolean): Promise<void> {
   const cle = `devoirs:${eleveId}`;
   const etat = useDonneesED.getState().donnees[cle];
   const avant = etat?.valeur as Devoir[] | undefined;
-  if (!avant) return;
-  const apres = avant.map((d) => (d.id === id ? { ...d, effectue: fait } : d));
+  if (!avant || ids.length === 0) return;
+  const apres = avant.map((d) => (ids.includes(d.id) ? { ...d, effectue: fait } : d));
   const poser = (valeur: Devoir[]) => useDonneesED.setState((s) => ({ donnees: { ...s.donnees, [cle]: { chargement: false, ...s.donnees[cle], valeur } } }));
   poser(apres);
   if (MODE_DEMO) return;
   try {
     const client = useCompte.getState().client;
     if (!client) throw new ErreurED('reseau');
-    await client.marquerDevoirs(eleveId, fait ? [id] : [], fait ? [] : [id]);
+    await client.marquerDevoirs(eleveId, fait ? ids : [], fait ? [] : ids);
     await ecrireCache(cle, apres, etat?.maj ?? new Date().toISOString());
   } catch (erreur) {
     poser(avant);

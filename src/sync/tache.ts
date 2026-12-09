@@ -4,19 +4,20 @@ import * as BackgroundTask from 'expo-background-task';
 import * as TaskManager from 'expo-task-manager';
 import { AppState } from 'react-native';
 
-import { ClientED, reconnexion } from '@/api/ecoledirecte/client';
+import { ClientED } from '@/api/ecoledirecte/client';
 import { ErreurED } from '@/api/ecoledirecte/erreurs';
 import { versProfil } from '@/api/ecoledirecte/mapping';
-import type { Message } from '@/domain/types';
+import type { DocumentEleve, EvenementVieScolaire, Message } from '@/domain/types';
+import { reconnecter } from '@/features/compte/acces';
 import { depot, ecrireCache, ecrirePreference, lireCache, lirePreference } from '@/storage/base';
-import { comptesEnregistres, lireAcces, oublierCompte, sauverAcces } from '@/storage/secrets';
+import { comptesEnregistres, sauverAcces } from '@/storage/secrets';
 
 import { afficher, type EcranVerrouille, lancerTestFond } from '../../modules/notifications-locales';
 import { remplacerEnBase } from '@/features/notes/simulation';
 import { annonceRemplacement } from '@/features/notes/remplacement';
 
-import { annonce, annonceMessages, libelleMatiere, nouveauxMessages } from './annonce';
-import { ajouterBilan, type BilanFond, decrireBilan } from './historique';
+import { annonce, annonceDocuments, annonceMessages, annonceVieScolaire, cleDocument, libelleMatiere, nouveaux, nouveauxMessages } from './annonce';
+import { ajouterBilan, type BilanFond, decrireBilan, echecsConsecutifs } from './historique';
 import { DELAI_MIN_MS, synchroniser } from './synchro';
 
 export const TACHE = 'coef.synchro-notes';
@@ -30,36 +31,42 @@ const PREF_TEST_FOND = 'synchro.fond.test';
 /** Lisible sur l'écran verrouillé selon le réglage du téléphone, sauf choix contraire dans Réglages. */
 export const ECRAN_VERROUILLE_DEFAUT: EcranVerrouille = 'systeme';
 
-async function bilan(b: Omit<BilanFond, 'date'>): Promise<void> {
+/** Enregistre le bilan ; rend l'historique à jour (vide si la base est indisponible). */
+async function bilan(b: Omit<BilanFond, 'date'>): Promise<BilanFond[]> {
   const complet: BilanFond = { date: new Date().toISOString(), ...b };
   try {
     await ecrirePreference(PREF_BILAN_FOND, complet);
-    await ecrirePreference(PREF_HISTORIQUE_FOND, ajouterBilan(await lirePreference<BilanFond[]>(PREF_HISTORIQUE_FOND, []), complet));
+    const h = ajouterBilan(await lirePreference<BilanFond[]>(PREF_HISTORIQUE_FOND, []), complet);
+    await ecrirePreference(PREF_HISTORIQUE_FOND, h);
+    return h;
   } catch {
     // Base indisponible : le bilan est perdu, la synchro elle-même a eu lieu.
+    return [];
   }
 }
+/** Échecs d'affilée avant de prévenir : une panne d'une heure ou deux d'ED (maintenance de nuit) ne mérite pas de notification. */
+const ECHECS_AVANT_ALERTE = 3;
 /** Minutes. Le système peut espacer davantage (batterie, réseau). */
 const INTERVALLE = 60;
 
 const idNotification = (eleveId: string) => Number(eleveId) % 2_147_483_647 || 1;
 // Une notification de messages ne remplace pas celle des notes du même élève.
 const idNotificationMessages = (eleveId: string) => 1_000_000_000 + (Number(eleveId) % 1_000_000_000 || 1);
+// Documents et vie scolaire : leurs propres plages, sous 2^31.
+const idNotificationDocuments = (eleveId: string) => 2_000_000_000 + (Number(eleveId) % 50_000_000 || 1);
+const idNotificationVie = (eleveId: string) => 2_050_000_000 + (Number(eleveId) % 50_000_000 || 1);
 
 /** Synchronise chaque élève de chaque compte enregistré et notifie ses nouvelles notes. */
 export async function synchroniserComptes(): Promise<number> {
   let notifiees = 0;
   const ecranVerrouille = await lirePreference<EcranVerrouille>(PREF_ECRAN_VERROUILLE, ECRAN_VERROUILLE_DEFAUT);
   for (const id of await comptesEnregistres()) {
-    const acces = await lireAcces(id);
-    if (!acces) continue;
     let session;
     try {
-      session = await reconnexion(acces);
+      session = await reconnecter(id);
     } catch (e) {
       if (!(e instanceof ErreurED && e.type === 'session-expiree')) throw e;
-      // Accès refusé par ED : oublié (le retenter chaque heure ne sert à rien), et l'élève est prévenu une fois.
-      await oublierCompte(id);
+      // Accès refusé par ED : oublié par reconnecter (le retenter chaque heure ne sert à rien), l'élève est prévenu une fois.
       await afficher(
         ID_NOTIFICATION_RECONNEXION,
         'Coef : reconnexion nécessaire',
@@ -68,12 +75,29 @@ export async function synchroniserComptes(): Promise<number> {
       );
       continue;
     }
-    await sauverAcces(id, session.acces); // l'accessToken précédent ne sert plus
-    const client = new ClientED(session, (a) => sauverAcces(id, a), () => lireAcces(id));
+    const client = new ClientED(session, (a) => sauverAcces(id, a), () => reconnecter(id));
     const eleves = session.comptes.map(versProfil).flatMap((p) => p.eleves);
     for (const e of eleves) {
       const prenom = eleves.length > 1 ? e.prenom : undefined;
       notifiees += await verifierMessages(client, e.id, prenom, ecranVerrouille);
+      notifiees += await verifierListe<EvenementVieScolaire>({
+        cle: `vie:${e.id}`,
+        lire: () => client.vieScolaire(e.id),
+        detecter: (avant, apres) => nouveaux(avant, apres, (x) => x.id),
+        annoncer: (n) => annonceVieScolaire(n, prenom),
+        idNotif: idNotificationVie(e.id),
+        ecranVerrouille,
+      });
+      notifiees += await verifierListe<DocumentEleve>({
+        cle: `documents:${e.id}`,
+        // L'année en cours seulement (les archives sont lues par l'écran Documents) ; sans liste connue, rien à comparer.
+        lire: () => client.documents(e.id, undefined, 0),
+        detecter: (avant, apres) => nouveaux(avant, apres, cleDocument),
+        fusionner: (avant, nouveauxDocs) => (avant ? [...nouveauxDocs, ...avant] : undefined),
+        annoncer: (n) => annonceDocuments(n, prenom),
+        idNotif: idNotificationDocuments(e.id),
+        ecranVerrouille,
+      });
       const r = await synchroniser(e.id, () => client.notes(e.id), depot);
       if (r.premiere || r.depuisCache) continue;
       const d = r.instantane.donnees;
@@ -100,6 +124,29 @@ async function verifierMessages(client: ClientED, eleveId: string, prenom: strin
   return a && (await afficher(idNotificationMessages(eleveId), a.titre, a.texte, ecranVerrouille)) ? 1 : 0;
 }
 
+/**
+ * Liste de l'app (vie scolaire, documents) comparée à son cache, qu'elle remplace ; les nouveaux éléments sont notifiés.
+ * Cache frais (l'app vient de la relire) : rien à faire. `fusionner` : ce qu'il faut écrire (undefined : ne rien écrire).
+ */
+async function verifierListe<T>(o: {
+  cle: string;
+  lire: () => Promise<T[]>;
+  detecter: (avant: T[] | undefined, apres: T[]) => T[];
+  fusionner?: (avant: T[] | undefined, nouveaux: T[], apres: T[]) => T[] | undefined;
+  annoncer: (nouveaux: T[]) => { titre: string; texte: string } | undefined;
+  idNotif: number;
+  ecranVerrouille: EcranVerrouille;
+}): Promise<number> {
+  const avant = await lireCache<T[]>(o.cle);
+  if (avant && Date.now() - Date.parse(avant.maj) < DELAI_MIN_MS) return 0;
+  const apres = await o.lire();
+  const n = o.detecter(avant?.valeur, apres);
+  const aEcrire = o.fusionner ? o.fusionner(avant?.valeur, n, apres) : apres;
+  if (aEcrire) await ecrireCache(o.cle, aEcrire, new Date().toISOString());
+  const a = o.annoncer(n);
+  return a && (await afficher(o.idNotif, a.titre, a.texte, o.ecranVerrouille)) ? 1 : 0;
+}
+
 TaskManager.defineTask(TACHE, async () => {
   // Demande de test récente (moins de 15 min) : cette vérification annonce son résultat, même sans nouveauté.
   const demande = await lirePreference<string | null>(PREF_TEST_FOND, null).catch(() => null);
@@ -114,18 +161,28 @@ TaskManager.defineTask(TACHE, async () => {
       b = { resultat: 'ok', notifiees: await synchroniserComptes() };
     } catch (e) {
       // Le message d'erreur ne contient ni identifiant ni jeton (ErreurED, ErreurReseau) : il peut être gardé et montré.
-      const erreur = e instanceof Error ? `${e.name} : ${e.message}` : String(e);
+      const detail = e instanceof ErreurED && e.detail ? ` (${e.detail})` : '';
+      const erreur = e instanceof Error ? `${e.name} : ${e.message}${detail}` : String(e);
       console.warn('[coef] synchro de fond :', erreur);
       b = { resultat: 'echec', erreur };
     }
   }
-  await bilan(test ? { ...b, test } : b);
+  const historique = await bilan(test ? { ...b, test } : b);
+  // Échecs répétés (ED en panne, accès devenu inutilisable…) : prévenu une fois par série, sinon rien ne se voit.
+  if (!test && b.resultat === 'echec' && echecsConsecutifs(historique) === ECHECS_AVANT_ALERTE)
+    await afficher(
+      ID_NOTIFICATION_ECHECS,
+      'Coef n’arrive plus à vérifier tes notes',
+      `${ECHECS_AVANT_ALERTE} échecs d’affilée : ${b.erreur ?? 'erreur inconnue'}. Ouvre Coef pour vérifier ta connexion.`,
+      'systeme',
+    );
   if (test) await afficher(ID_NOTIFICATION_TEST, 'Test de la vérification en arrière-plan', decrireBilan(b), 'systeme');
   return b.resultat === 'echec' ? BackgroundTask.BackgroundTaskResult.Failed : BackgroundTask.BackgroundTaskResult.Success;
 });
 
 const ID_NOTIFICATION_TEST = 7;
 const ID_NOTIFICATION_RECONNEXION = 8;
+const ID_NOTIFICATION_ECHECS = 9;
 
 /**
  * Test du vrai chemin d'arrière-plan (WorkManager, app relancée sans écran) : la vérification part dans

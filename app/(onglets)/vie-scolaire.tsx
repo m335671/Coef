@@ -1,7 +1,7 @@
 // Vie scolaire. Sa question : « Où j'en suis côté absences, retards et sanctions, et qu'est-ce qui reste à justifier ? »
 // Chaque carte ouvre son détail ; messages, documents et réglages sont rangés ici plutôt que dans un onglet de plus.
 import { router } from 'expo-router';
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ErreurED } from '@/api/ecoledirecte/erreurs';
@@ -18,6 +18,7 @@ import {
   Ecran,
   EnTete,
   Entree,
+  IconeActualiser,
   IconeReglages,
   ListeSquelette,
   Panneau,
@@ -47,12 +48,16 @@ export default function VieScolaire() {
   const docs = useDonnee<DocumentEleve[]>(cleDocs)?.valeur;
   const charger = useDonneesED((s) => s.charger);
 
-  useEffect(() => {
-    if (!eleve) return;
-    void charger(cle, (cl) => cl.vieScolaire(eleve.id), vieScolaireDemo);
-    void charger(cleMessages, (cl) => cl.messages(eleve.id), messagesDemo);
-    void charger(cleDocs, (cl) => cl.documents(eleve.id), documentsDemo);
-  }, [cle, cleMessages, cleDocs, eleve, charger]);
+  const tout = useCallback(
+    (forcer = false) => {
+      if (!eleve) return;
+      void charger(cle, (cl) => cl.vieScolaire(eleve.id), vieScolaireDemo, forcer);
+      void charger(cleMessages, (cl) => cl.messages(eleve.id), messagesDemo, forcer);
+      void charger(cleDocs, (cl) => cl.documents(eleve.id), documentsDemo, forcer);
+    },
+    [cle, cleMessages, cleDocs, eleve, charger],
+  );
+  useEffect(() => tout(), [tout]);
 
   const evts = etat?.valeur ?? [];
   const pret = !!etat?.valeur || etat?.chargement === false;
@@ -88,9 +93,18 @@ export default function VieScolaire() {
       <EnTete
         titre="Vie scolaire"
         action={
-          <BoutonRond libelle="Réglages" onPress={() => router.push('/reglages')}>
-            <IconeReglages />
-          </BoutonRond>
+          <View style={styles.actions}>
+            <BoutonRond libelle="Réglages" onPress={() => router.push('/reglages')}>
+              <IconeReglages />
+            </BoutonRond>
+            {eleve ? (
+              <BoutonRond libelle={etat?.chargement ? 'Chargement en cours' : 'Actualiser la vie scolaire'} onPress={() => !etat?.chargement && tout(true)}>
+                <View style={{ opacity: etat?.chargement ? 0.35 : 1 }}>
+                  <IconeActualiser />
+                </View>
+              </BoutonRond>
+            ) : null}
+          </View>
         }
       />
       {eleves.length > 1 && eleve ? (
@@ -171,6 +185,7 @@ export default function VieScolaire() {
 
 const styles = StyleSheet.create({
   colonne: { gap: espace.m },
+  actions: { flexDirection: 'row', gap: espace.s },
   paire: { flexDirection: 'row', gap: espace.m },
   lien: { minHeight: 44, justifyContent: 'center', paddingHorizontal: espace.xs },
 });

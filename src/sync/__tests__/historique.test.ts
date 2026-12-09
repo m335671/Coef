@@ -1,4 +1,4 @@
-import { ajouterBilan, type BilanFond, decrireBilan, MAX_HISTORIQUE, regularite } from '../historique';
+import { ajouterBilan, type BilanFond, decrireBilan, echecsConsecutifs, MAX_HISTORIQUE, regularite } from '../historique';
 
 const maintenant = new Date('2026-11-23T18:00:00Z');
 const il_y_a = (h: number, extra: Partial<BilanFond> = {}): BilanFond => ({
@@ -45,4 +45,11 @@ test('anormal : écart médian au-delà de 3 h', () => {
   );
   expect(r.irregulier).toBe(true);
   expect(r.irregulier && r.raison).toMatch(/toutes les 5 h/);
+});
+
+test('échecs d’affilée : comptés depuis le plus récent, tests ignorés', () => {
+  const b = (resultat: BilanFond['resultat'], test?: boolean): BilanFond => ({ date: '2026-12-09T00:00:00Z', resultat, test });
+  expect(echecsConsecutifs([])).toBe(0);
+  expect(echecsConsecutifs([b('echec'), b('ok', true), b('echec'), b('ok'), b('echec')])).toBe(2);
+  expect(echecsConsecutifs([b('premier-plan'), b('echec')])).toBe(0);
 });
