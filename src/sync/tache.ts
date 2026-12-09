@@ -7,7 +7,7 @@ import { AppState } from 'react-native';
 import { ClientED } from '@/api/ecoledirecte/client';
 import { ErreurED } from '@/api/ecoledirecte/erreurs';
 import { versProfil } from '@/api/ecoledirecte/mapping';
-import type { DocumentEleve, EvenementVieScolaire, Message } from '@/domain/types';
+import type { DocumentEleve, Message } from '@/domain/types';
 import { reconnecter } from '@/features/compte/acces';
 import { depot, ecrireCache, ecrirePreference, lireCache, lirePreference } from '@/storage/base';
 import { comptesEnregistres, sauverAcces } from '@/storage/secrets';
@@ -16,7 +16,7 @@ import { afficher, type EcranVerrouille, lancerTestFond } from '../../modules/no
 import { remplacerEnBase } from '@/features/notes/simulation';
 import { annonceRemplacement } from '@/features/notes/remplacement';
 
-import { annonce, annonceDocuments, annonceMessages, annonceVieScolaire, cleDocument, libelleMatiere, nouveaux, nouveauxMessages } from './annonce';
+import { annonce, annonceDocuments, annonceMessages, cleDocument, libelleMatiere, nouveaux, nouveauxMessages } from './annonce';
 import { ajouterBilan, type BilanFond, decrireBilan, echecsConsecutifs } from './historique';
 import { DELAI_MIN_MS, synchroniser } from './synchro';
 
@@ -52,9 +52,8 @@ const INTERVALLE = 60;
 const idNotification = (eleveId: string) => Number(eleveId) % 2_147_483_647 || 1;
 // Une notification de messages ne remplace pas celle des notes du même élève.
 const idNotificationMessages = (eleveId: string) => 1_000_000_000 + (Number(eleveId) % 1_000_000_000 || 1);
-// Documents et vie scolaire : leurs propres plages, sous 2^31.
-const idNotificationDocuments = (eleveId: string) => 2_000_000_000 + (Number(eleveId) % 50_000_000 || 1);
-const idNotificationVie = (eleveId: string) => 2_050_000_000 + (Number(eleveId) % 50_000_000 || 1);
+// Documents : leur propre plage, sous 2^31.
+const idNotificationDocuments = (eleveId: string) => 2_000_000_000 + (Number(eleveId) % 100_000_000 || 1);
 
 /** Synchronise chaque élève de chaque compte enregistré et notifie ses nouvelles notes. */
 export async function synchroniserComptes(): Promise<number> {
@@ -80,14 +79,7 @@ export async function synchroniserComptes(): Promise<number> {
     for (const e of eleves) {
       const prenom = eleves.length > 1 ? e.prenom : undefined;
       notifiees += await verifierMessages(client, e.id, prenom, ecranVerrouille);
-      notifiees += await verifierListe<EvenementVieScolaire>({
-        cle: `vie:${e.id}`,
-        lire: () => client.vieScolaire(e.id),
-        detecter: (avant, apres) => nouveaux(avant, apres, (x) => x.id),
-        annoncer: (n) => annonceVieScolaire(n, prenom),
-        idNotif: idNotificationVie(e.id),
-        ecranVerrouille,
-      });
+      // Vie scolaire (absences, retards…) : jamais notifiée, l'élève le sait déjà.
       notifiees += await verifierListe<DocumentEleve>({
         cle: `documents:${e.id}`,
         // L'année en cours seulement (les archives sont lues par l'écran Documents) ; sans liste connue, rien à comparer.
@@ -125,7 +117,7 @@ async function verifierMessages(client: ClientED, eleveId: string, prenom: strin
 }
 
 /**
- * Liste de l'app (vie scolaire, documents) comparée à son cache, qu'elle remplace ; les nouveaux éléments sont notifiés.
+ * Liste de l'app (documents) comparée à son cache, qu'elle remplace ; les nouveaux éléments sont notifiés.
  * Cache frais (l'app vient de la relire) : rien à faire. `fusionner` : ce qu'il faut écrire (undefined : ne rien écrire).
  */
 async function verifierListe<T>(o: {

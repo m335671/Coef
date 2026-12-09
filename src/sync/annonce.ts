@@ -1,6 +1,6 @@
 // Texte des notifications de nouvelles notes. Moyenne toujours étiquetée « prévue ».
 import { arrondi } from '@/domain/moyennes/moteur';
-import type { DocumentEleve, DonneesNotes, EvenementVieScolaire, Message, Note } from '@/domain/types';
+import type { DocumentEleve, DonneesNotes, Message, Note } from '@/domain/types';
 
 import type { Comparaison } from './synchro';
 
@@ -89,8 +89,3 @@ export function annonceDocuments(docs: DocumentEleve[], prenom?: string): Annonc
   return { titre: `${pour(prenom)}${titre}`, texte: docs.map((d) => d.libelle).join(', ') };
 }
 
-export function annonceVieScolaire(evts: EvenementVieScolaire[], prenom?: string): Annonce | undefined {
-  if (!evts.length) return undefined;
-  const titre = evts.length === 1 ? 'vie scolaire, nouvel élément' : `vie scolaire, ${evts.length} nouveaux éléments`;
-  return { titre: `${pour(prenom)}${titre}`, texte: evts.map((e) => (e.motif ? `${e.libelle} (${e.motif})` : e.libelle)).join(', ') };
-}
