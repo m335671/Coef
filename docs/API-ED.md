@@ -129,3 +129,5 @@ Formats écrits d'après la compréhension du protocole (docs communautaires), p
 - Le fichier est écrit dans le cache de l'app (`fichiers-ed/`, un seul à la fois), ouvert par l'aperçu du système, sinon par le menu de partage ; effacé par « Tout effacer » et la déconnexion.
 - Capture : `subject`, `content`, `name`, `from`, `to`, `files` sont masqués.
 - Pas encore fait : envoyer ou répondre à un message, pièces jointes des devoirs (`FICHIER_CDT`).
+
+- **HTTP 403 « Request forbidden by administrative rules » (10/12/2026, constaté)** : page HTML (pas du JSON) sur `/login.awp`, depuis le téléphone (test de la tâche de fond). Même réponse depuis un conteneur cloud dès `login.awp?gtk=1` (IP de centre de données, sans doute bloquée). Cause côté téléphone inconnue : IP ou réseau bloqué, rythme des connexions, ou règle sur l'User-Agent. Désormais erreur `bloque` (message clair, accès gardé, compte non oublié) au lieu de « réponse inattendue ». À vérifier : l'app officielle ou le site passent-ils au même moment sur le même réseau ?
