@@ -23,7 +23,10 @@ jest.mock('@/sync/tache', () => ({ activerSynchroAuto: async () => undefined, de
 jest.mock('../../../../modules/notifications-locales', () => ({ demanderAutorisation: async () => undefined }));
 jest.mock('../../vie/fichiers', () => ({ effacerFichiers: () => undefined }));
 
+let horloge = 0;
 beforeEach(() => {
+  horloge += 3_600_000; // la pause après un échec ne déborde pas d'un test à l'autre
+  jest.spyOn(Date, 'now').mockImplementation(() => horloge);
   mockReconnexion.mockReset();
   mockOublier.mockClear();
   useCompte.setState({ client: undefined, idCompte: undefined, profils: [], horsLigne: false, expiree: false });
@@ -59,10 +62,20 @@ test('accès refusé par ED (session expirée) : oublié, pour ne plus le retent
   expect(useCompte.getState().expiree).toBe(true);
 });
 
-test.each([new ErreurED('reseau'), new ErreurED('serveur', 'code 999')])('%s : l’accès est gardé, ouvert sur le cache', async (e) => {
+test.each([new ErreurED('reseau'), new ErreurED('bloque', 'HTTP 403')])('%s : accès gardé, ouvert sur le cache, sans reprise en boucle', async (e) => {
   mockProfils = [{ id: '7', prenom: 'A' }];
   mockReconnexion.mockRejectedValue(e);
-  await expect(useCompte.getState().restaurer()).resolves.toBe(true);
+  await expect(useCompte.getState().restaurer()).rejects.toBe(e);
   expect(mockOublier).not.toHaveBeenCalled();
   expect(useCompte.getState().horsLigne).toBe(true);
+  const profils = useCompte.getState().profils;
+  // Un écran qui recharge aussitôt : ni nouvel appel à ED, ni nouveaux profils (qui relançaient les écrans).
+  await expect(useCompte.getState().restaurer()).rejects.toBe(e);
+  expect(mockReconnexion).toHaveBeenCalledTimes(1);
+  expect(useCompte.getState().profils).toBe(profils);
+  // Après la pause, nouvel essai, toujours sans remplacer les profils.
+  horloge += 61_000;
+  await expect(useCompte.getState().restaurer()).rejects.toBe(e);
+  expect(mockReconnexion).toHaveBeenCalledTimes(2);
+  expect(useCompte.getState().profils).toBe(profils);
 });
