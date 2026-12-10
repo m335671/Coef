@@ -78,6 +78,8 @@ async function appel(chemin: string, verbe: string | undefined, data: object, en
     throw e;
   }
   if (rep.status >= 500) throw new ErreurED('serveur', `HTTP ${rep.status}`);
+  // Page HTML « Request forbidden by administrative rules » : refus du pare-feu, pas un changement d'API.
+  if (rep.status === 403 || rep.status === 429) throw new ErreurED('bloque', `${chemin} : HTTP ${rep.status}`);
   let json: unknown;
   try {
     json = await rep.json();

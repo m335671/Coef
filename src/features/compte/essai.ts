@@ -7,7 +7,7 @@ import { ErreurED } from '@/api/ecoledirecte/erreurs';
 
 /** Message pour l'écran. Dans les builds d'essai, la cause réelle des erreurs hors ED (et elle est capturée). */
 export function messageErreur(e: unknown, contexte: string): string {
-  if (e instanceof ErreurED) return (CAPTURE || e.type === 'serveur') && e.detail ? `${e.message} (${e.detail})` : e.message;
+  if (e instanceof ErreurED) return (CAPTURE || e.type === 'serveur' || e.type === 'bloque') && e.detail ? `${e.message} (${e.detail})` : e.message;
   return CAPTURE ? `Erreur inattendue : ${capturerErreur(contexte, e)}` : 'Erreur inattendue.';
 }
 

@@ -7,6 +7,7 @@ export type TypeErreurED =
   | 'version-api' // code 517 : le paramètre v= n'est plus accepté
   | 'reponse-inattendue' // réponse qui ne passe pas le schéma
   | 'serveur' // HTTP 5xx ou code ED inconnu
+  | 'bloque' // HTTP 403 / 429 hors JSON : le pare-feu d'ED refuse la requête (réseau, rythme)
   | 'reseau';
 
 const MESSAGES: Record<TypeErreurED, string> = {
@@ -16,6 +17,7 @@ const MESSAGES: Record<TypeErreurED, string> = {
   'version-api': "EcoleDirecte a changé de version d'API : une mise à jour de l'app est nécessaire.",
   'reponse-inattendue': "EcoleDirecte a renvoyé une réponse inattendue : l'app doit être mise à jour.",
   serveur: 'EcoleDirecte rencontre un problème. Réessaie plus tard.',
+  bloque: 'EcoleDirecte refuse les connexions pour l’instant (pare-feu). Réessaie plus tard, ou depuis un autre réseau.',
   reseau: 'EcoleDirecte est injoignable.',
 };
 

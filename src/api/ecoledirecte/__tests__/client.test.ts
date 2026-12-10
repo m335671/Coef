@@ -122,6 +122,11 @@ describe('connexion', () => {
     expect((await erreurDe(repondreQCM('j', 'x'))).type).toBe('qcm-echoue');
   });
 
+  test.each([403, 429])('HTTP %s hors JSON (pare-feu d’ED) : « bloqué », pas « mise à jour nécessaire »', async (statut) => {
+    fauxServeur().repond('<html>403 Forbidden</html>', {}, statut);
+    expect((await erreurDe(connexion(IDS))).type).toBe('bloque');
+  });
+
   test('QCM sans jeton 2FA : erreur claire', async () => {
     fauxServeur().repond({ ...loginQcm, token: '' });
     expect((await erreurDe(connexion(IDS))).type).toBe('reponse-inattendue');
