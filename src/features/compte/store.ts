@@ -39,6 +39,9 @@ function idDe(session: Session): string {
 }
 
 let reprise: Promise<boolean> | undefined;
+/** Dernier échec de reprise : chaque écran qui charge la redemandait, et ED (pare-feu) se voyait mitraillé. */
+let echec: { date: number; erreur: unknown } | undefined;
+const PAUSE_APRES_ECHEC = 60_000;
 
 export const useCompte = create<EtatCompte>((set, get) => ({
   profils: [],
@@ -58,6 +61,7 @@ export const useCompte = create<EtatCompte>((set, get) => ({
   },
 
   restaurer() {
+    if (!reprise && echec && Date.now() - echec.date < PAUSE_APRES_ECHEC) return Promise.reject(echec.erreur);
     reprise ??= (async () => {
       // shortcut: reprend le premier compte enregistré ; un sélecteur viendra s'il y a plusieurs comptes de connexion.
       const id = (await comptesEnregistres())[0];
@@ -73,21 +77,26 @@ export const useCompte = create<EtatCompte>((set, get) => ({
           set({ expiree: true });
           throw e;
         }
-        // Hors ligne ou ED en panne (maintenance de nuit…) : l'accès reste bon, on ouvre sur le cache plutôt que de
-        // renvoyer vers la connexion ; la reconnexion sera retentée à la prochaine synchro.
+        // Hors ligne ou ED en panne (maintenance de nuit, pare-feu…) : l'accès reste bon, on reste sur le cache plutôt
+        // que de renvoyer vers la connexion ; la reconnexion sera retentée après la pause.
+        echec = { date: Date.now(), erreur: e };
+        // Déjà ouvert sur le cache : les profils ne sont pas remplacés (de nouveaux objets faisaient recharger les
+        // écrans, qui relançaient la reprise : boucle).
+        if (get().horsLigne && get().idCompte === id) throw e;
         const profils = await lirePreference<Profil[]>(`profils.${id}`, []);
         if (profils.length === 0) {
           if (get().horsLigne) set({ expiree: true });
           throw e;
         }
         set({ idCompte: id, profils, horsLigne: true });
-        return true;
+        throw e;
       }
     })().finally(() => (reprise = undefined));
     return reprise;
   },
 
   async ouvrir(session, resterConnecte) {
+    echec = undefined;
     const id = idDe(session);
     const sauver = resterConnecte ? (a: Session['acces']) => sauverAcces(id, a) : () => undefined;
     await sauver(session.acces);
