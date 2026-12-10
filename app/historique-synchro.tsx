@@ -1,7 +1,7 @@
 // Historique des vérifications en arrière-plan. Sa question : « Est-ce que la vérification tourne, et quand ? »
 // Un peu caché (depuis Réglages › Notifications) : c'est un outil de diagnostic.
 import { useEffect, useState } from 'react';
-import { AppState, Platform, View } from 'react-native';
+import { AppState, Platform, Share, View } from 'react-native';
 
 import { MODE_DEMO } from '@/demo';
 import { lirePreference } from '@/storage/base';
@@ -58,7 +58,23 @@ export default function HistoriqueSynchro() {
         {info ? <Texte variante="petit">{info}</Texte> : null}
       </Section>
 
-      <Section titre="Historique" aide="Les dernières vérifications, la plus récente en haut, avec l’écart depuis la précédente.">
+      <Section
+        titre="Historique"
+        aide="Les dernières vérifications, la plus récente en haut, avec l’écart depuis la précédente."
+        action={
+          historique.length ? (
+            <Bouton
+              variante="texte"
+              titre="Exporter"
+              // Ni identifiant ni jeton dans les bilans : le texte peut être partagé tel quel.
+              onPress={() =>
+                void Share.share({
+                  message: `Coef, vérifications en arrière-plan\n${historique.map((b) => `${local(b.date)}${b.test ? ' (test)' : ''} : ${decrireBilan(b)}`).join('\n')}`,
+                })
+              }
+            />
+          ) : undefined
+        }>
         {historique.length === 0 ? (
           <Texte variante="liste" attenue>
             Aucune vérification enregistrée pour l’instant.
