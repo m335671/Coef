@@ -4,6 +4,8 @@ import { reconnexion, type Session } from '@/api/ecoledirecte/client';
 import { ErreurED } from '@/api/ecoledirecte/erreurs';
 import { lireAcces, oublierCompte, sauverAcces } from '@/storage/secrets';
 
+import { effacerCookies } from '../../../modules/notifications-locales';
+
 let file: Promise<unknown> = Promise.resolve();
 
 /**
@@ -16,7 +18,13 @@ export function reconnecter(idCompte: string): Promise<Session> {
     if (!acces) throw new ErreurED('session-expiree', 'aucun accès');
     let session: Session;
     try {
-      session = await reconnexion(acces);
+      session = await reconnexion(acces).catch((e: unknown) => {
+        // Hypothèse (11/12/2026, HTTP 500 dès login.awp?gtk=1, jusque-là sans cause connue) : un cookie périmé du client
+        // natif, comme le 29/11. Effacés (la session passe par X-Token, pas par eux), puis un second essai.
+        if (!(e instanceof ErreurED && (e.type === 'serveur' || e.type === 'bloque') && e.detail?.startsWith('/login.awp'))) throw e;
+        effacerCookies();
+        return reconnexion(acces);
+      });
     } catch (e) {
       if (!(e instanceof ErreurED && e.type === 'session-expiree')) throw e;
       const recent = await lireAcces(idCompte);
