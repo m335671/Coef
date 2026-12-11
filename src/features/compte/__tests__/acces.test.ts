@@ -6,8 +6,10 @@ import { reconnecter } from '../acces';
 let mockStocke: { accessToken: string } | null;
 const mockReconnexion = jest.fn();
 const mockOublier = jest.fn();
+const mockCookies = jest.fn();
 
 jest.mock('@/api/ecoledirecte/client', () => ({ reconnexion: (...a: unknown[]) => mockReconnexion(...a) }));
+jest.mock('../../../../modules/notifications-locales', () => ({ effacerCookies: () => mockCookies() }));
 jest.mock('@/storage/secrets', () => ({
   lireAcces: async () => mockStocke,
   sauverAcces: async (_id: string, a: { accessToken: string }) => void (mockStocke = a),
@@ -24,6 +26,7 @@ beforeEach(() => {
   mockStocke = { accessToken: 'a1' };
   mockReconnexion.mockReset();
   mockOublier.mockReset();
+  mockCookies.mockReset();
 });
 
 test('deux reconnexions simultanées : chacune use le jeton laissé par la précédente', async () => {
@@ -57,4 +60,15 @@ test('refus du dernier accès : compte oublié ; panne : compte gardé', async (
   mockReconnexion.mockRejectedValueOnce(refus);
   await expect(reconnecter('7')).rejects.toBe(refus);
   expect(mockOublier).toHaveBeenCalledTimes(1);
+});
+
+test('HTTP 500 sur login.awp : cookies effacés, un second essai ; ailleurs, pas de second essai', async () => {
+  mockReconnexion.mockRejectedValueOnce(new ErreurED('serveur', '/login.awp : HTTP 500')).mockResolvedValueOnce(session('a2'));
+  await expect(reconnecter('7')).resolves.toBeTruthy();
+  expect(mockCookies).toHaveBeenCalledTimes(1);
+  expect(mockReconnexion).toHaveBeenCalledTimes(2);
+  mockReconnexion.mockReset().mockRejectedValueOnce(new ErreurED('reseau'));
+  await expect(reconnecter('7')).rejects.toMatchObject({ type: 'reseau' });
+  expect(mockReconnexion).toHaveBeenCalledTimes(1);
+  expect(mockCookies).toHaveBeenCalledTimes(1);
 });
