@@ -8,6 +8,8 @@ export type BilanFond = {
   erreur?: string;
   /** Lancée par le bouton « Tester » de Réglages, pas par Android. */
   test?: boolean;
+  /** Appels à ED de cette vérification (échec ou test seulement), sans donnée personnelle : voir api/ecoledirecte/journal. */
+  requetes?: string[];
 };
 
 export const MAX_HISTORIQUE = 60;
