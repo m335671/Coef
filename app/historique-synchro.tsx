@@ -69,7 +69,7 @@ export default function HistoriqueSynchro() {
               // Ni identifiant ni jeton dans les bilans : le texte peut être partagé tel quel.
               onPress={() =>
                 void Share.share({
-                  message: `Coef, vérifications en arrière-plan\n${historique.map((b) => `${local(b.date)}${b.test ? ' (test)' : ''} : ${decrireBilan(b)}`).join('\n')}`,
+                  message: `Coef, vérifications en arrière-plan\n${historique.map((b) => `${local(b.date)}${b.test ? ' (test)' : ''} : ${decrireBilan(b)}${(b.requetes ?? []).map((r) => `\n    ${r}`).join('')}`).join('\n')}`,
                 })
               }
             />
@@ -93,6 +93,11 @@ export default function HistoriqueSynchro() {
                       {jourLong(local(b.date).slice(0, 10))} à {heure(local(b.date))}
                       {precedente ? ` · ${ecart(Date.parse(b.date) - Date.parse(precedente.date))} après la précédente` : ''}
                     </Texte>
+                    {b.requetes?.length ? (
+                      <Texte variante="petit" attenue selectable>
+                        {b.requetes.join('\n')}
+                      </Texte>
+                    ) : null}
                   </View>
                   {b.test ? <Pastille texte="test" /> : null}
                 </Ligne>

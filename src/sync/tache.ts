@@ -6,6 +6,7 @@ import { AppState } from 'react-native';
 
 import { ClientED } from '@/api/ecoledirecte/client';
 import { ErreurED } from '@/api/ecoledirecte/erreurs';
+import { viderJournal } from '@/api/ecoledirecte/journal';
 import { versProfil } from '@/api/ecoledirecte/mapping';
 import type { DocumentEleve, Message } from '@/domain/types';
 import { reconnecter } from '@/features/compte/acces';
@@ -145,6 +146,7 @@ TaskManager.defineTask(TACHE, async () => {
   const test = !!demande && Date.now() - Date.parse(demande) < 15 * 60_000;
   if (demande) await ecrirePreference(PREF_TEST_FOND, null).catch(() => undefined);
   let b: Omit<BilanFond, 'date'>;
+  viderJournal(); // les appels de l'app, s'il en reste, ne sont pas ceux de cette vérification
   // App au premier plan : elle synchronise elle-même. Deux reconnexions simultanées useraient deux fois
   // le même accessToken (usage unique) et déconnecteraient le compte.
   if (AppState.currentState === 'active') b = { resultat: 'premier-plan' };
@@ -159,6 +161,8 @@ TaskManager.defineTask(TACHE, async () => {
       b = { resultat: 'echec', erreur };
     }
   }
+  const requetes = viderJournal();
+  if (test || b.resultat === 'echec') b = { ...b, requetes };
   const historique = await bilan(test ? { ...b, test } : b);
   // Échecs répétés (ED en panne, accès devenu inutilisable…) : prévenu une fois par série, sinon rien ne se voit.
   if (!test && b.resultat === 'echec' && echecsConsecutifs(historique) === ECHECS_AVANT_ALERTE)

@@ -7,6 +7,7 @@ import { ErreurReseau, FAUX_ED, requete } from '../http';
 import { decoderBase64, encoderBase64 } from './base64';
 import { CAPTURE, capturer } from './capture';
 import { ErreurED } from './erreurs';
+import { masquer, noter } from './journal';
 import { anneeScolaire, versCours, versDevoirs, versDocuments, versDonneesNotes, versMessage, versMessages, versVieScolaire } from './mapping';
 import {
   cahierDuJour,
@@ -54,12 +55,15 @@ type Reponse = { code: number; token?: string; data: unknown; entetes: Headers }
 let enteteGTK: Record<string, string> = {};
 
 async function preparerGTK(): Promise<void> {
+  const debut = Date.now();
   try {
     const rep = await requete(`${API}/login.awp?gtk=1&v=${VERSION_API}`, { method: 'GET', headers: { 'User-Agent': USER_AGENT } });
     const gtk = /GTK=([^;,\s]+)/.exec(rep.headers.get('set-cookie') ?? '')?.[1];
     enteteGTK = gtk ? { 'X-Gtk': gtk } : {};
+    noter('/login.awp?gtk=1', `HTTP ${rep.status}${gtk ? '' : ', sans GTK'}`, debut);
     if (CAPTURE) capturer('/login.awp?gtk=1', rep.status, rep.headers, { gtkRecu: Boolean(gtk) });
   } catch {
+    noter('/login.awp?gtk=1', 'réseau', debut);
     enteteGTK = {}; // on tente quand même la connexion
   }
 }
@@ -67,6 +71,7 @@ async function preparerGTK(): Promise<void> {
 async function appel(chemin: string, verbe: string | undefined, data: object, entetes: Record<string, string>): Promise<Reponse> {
   const url = `${API}${chemin}${chemin.includes('?') ? '&' : '?'}${verbe ? `verbe=${verbe}&` : ''}v=${VERSION_API}`;
   let rep: Response;
+  const debut = Date.now();
   try {
     rep = await requete(url, {
       method: 'POST',
@@ -74,10 +79,12 @@ async function appel(chemin: string, verbe: string | undefined, data: object, en
       body: `data=${encodeURIComponent(JSON.stringify(data))}`,
     });
   } catch (e) {
+    noter(chemin, 'réseau', debut);
     if (e instanceof ErreurReseau) throw new ErreurED('reseau');
     throw e;
   }
-  if (rep.status >= 500) throw new ErreurED('serveur', `HTTP ${rep.status}`);
+  if (rep.status !== 200) noter(chemin, `HTTP ${rep.status}`, debut);
+  if (rep.status >= 500) throw new ErreurED('serveur', `${masquer(chemin)} : HTTP ${rep.status}`);
   // Page HTML « Request forbidden by administrative rules » : refus du pare-feu, pas un changement d'API.
   if (rep.status === 403 || rep.status === 429) throw new ErreurED('bloque', `${chemin} : HTTP ${rep.status}`);
   let json: unknown;
@@ -88,6 +95,7 @@ async function appel(chemin: string, verbe: string | undefined, data: object, en
   }
   if (CAPTURE) capturer(chemin, rep.status, rep.headers, json);
   const env = valider(enveloppe, json, chemin);
+  if (rep.status === 200) noter(chemin, `code ${env.code}`, debut);
   // Le jeton est renouvelé à chaque réponse : en-tête x-token, sinon champ token du corps.
   const token = rep.headers.get('x-token') || env.token || undefined;
   return { code: env.code, token, data: env.data, entetes: rep.headers };
