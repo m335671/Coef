@@ -70,6 +70,12 @@
       "expo-font",
       "expo-secure-store",
       [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Coef utilise Face ID pour déverrouiller l’app, si vous activez le verrouillage."
+        }
+      ],
+      [
         "expo-sqlite",
         {
           "useSQLCipher": true

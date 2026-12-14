@@ -69,7 +69,7 @@ export default function CouleursMatieres() {
         </View>
       </View>
 
-      <Section titre="Chaque matière" aide="Par défaut, chaque matière prend la couleur de sa famille (sciences, langues…). Touche une matière pour la changer.">
+      <Section titre="Chaque matière" aide="Par défaut, chaque matière prend la couleur de sa famille (sciences, langues…). Toucher une matière pour la changer.">
         {liste.length === 0 ? (
           <Texte variante="liste" attenue>
             Les matières apparaîtront ici après la première synchronisation des notes.

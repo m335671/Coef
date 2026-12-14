@@ -74,7 +74,7 @@ export default function DetailMatiere() {
             <Regle
               valeur={m.matiere.moyenne}
               classe={classe}
-              libelle={`Ta moyenne ${moyenne(m.matiere.moyenne)} sur 20${classe?.moyenne !== undefined ? `, classe ${moyenne(classe.moyenne)}` : ''}${classe?.min !== undefined && classe.max !== undefined ? `, de ${moyenne(classe.min)} à ${moyenne(classe.max)}` : ''}`}
+              libelle={`Moyenne ${moyenne(m.matiere.moyenne)} sur 20${classe?.moyenne !== undefined ? `, classe ${moyenne(classe.moyenne)}` : ''}${classe?.min !== undefined && classe.max !== undefined ? `, de ${moyenne(classe.min)} à ${moyenne(classe.max)}` : ''}`}
             />
           ) : null}
           {courbe.length > 1 ? (
@@ -103,13 +103,13 @@ export default function DetailMatiere() {
             {poids !== undefined && generale !== undefined ? (
               <Ligne dernier>
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Texte variante="liste">Ta générale sans cette matière</Texte>
+                  <Texte variante="liste">Générale sans cette matière</Texte>
                   <Texte variante="petit" style={{ color: Math.abs(poids) < 0.005 ? c.attenue : poids > 0 ? c.positif : c.negatif }}>
                     {Math.abs(poids) < 0.005
-                      ? 'Elle ne change rien à ta générale'
+                      ? 'Elle ne change rien à la générale'
                       : poids > 0
-                        ? `Elle te fait gagner ${moyenne(poids)} point${poids >= 2 ? 's' : ''}`
-                        : `Elle te fait perdre ${moyenne(-poids)} point${-poids >= 2 ? 's' : ''}`}
+                        ? `Elle fait gagner ${moyenne(poids)} point${poids >= 2 ? 's' : ''}`
+                        : `Elle fait perdre ${moyenne(-poids)} point${-poids >= 2 ? 's' : ''}`}
                   </Texte>
                 </View>
                 <Texte variante="liste" style={{ fontVariant: ['tabular-nums'] }}>

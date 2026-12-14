@@ -99,7 +99,7 @@ export default function Connexion() {
     <Ecran>
       <EnTete titre="Connexion" />
       <Texte variante="liste" attenue>
-        Avec tes identifiants EcoleDirecte.
+        Avec vos identifiants EcoleDirecte.
       </Texte>
       <View style={{ gap: espace.l }}>
         <Champ
@@ -126,7 +126,7 @@ export default function Connexion() {
               Rester connecté
             </Texte>
             <Texte variante="petit" attenue>
-              Garde une clé de reconnexion sur ce téléphone, jamais ton mot de passe. Nécessaire aux notifications.
+              Garde une clé de reconnexion sur ce téléphone, jamais le mot de passe. Nécessaire aux notifications.
             </Texte>
           </View>
           <Switch value={resterConnecte} onValueChange={setResterConnecte} accessibilityLabel="Rester connecté" />
@@ -135,7 +135,7 @@ export default function Connexion() {
         <Bouton titre={occupe ? 'Connexion…' : 'Se connecter'} desactive={occupe || !identifiant || !motDePasse} onPress={() => seConnecter()} />
       </View>
       <Texte variante="petit" attenue>
-        Tes identifiants ne vont qu’à EcoleDirecte. Coef n’a aucun serveur : tes notes restent sur ce téléphone, chiffrées. Client non officiel, non affilié à
+        Les identifiants ne sont envoyés qu’à EcoleDirecte. Coef n’a aucun serveur : les notes restent sur ce téléphone, chiffrées. Client non officiel, non affilié à
         EcoleDirecte.
       </Texte>
       {CAPTURE ? (

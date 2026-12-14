@@ -41,7 +41,7 @@ export default function HistoriqueSynchro() {
     const ok = await testerSynchroFond(DELAI_TEST).catch(() => false);
     setInfo(
       ok
-        ? `Quitte l’app maintenant (écran d’accueil du téléphone) : la vérification part dans ${DELAI_TEST} s, par le même chemin qu’à chaque heure, et une notification donnera son résultat.`
+        ? `Quittez l’app maintenant (écran d’accueil du téléphone) : la vérification part dans ${DELAI_TEST} s, par le même chemin qu’à chaque heure, et une notification donnera son résultat.`
         : Platform.OS === 'android'
           ? 'Le test n’a pas pu être lancé.'
           : 'Le test n’est disponible que sur Android.',

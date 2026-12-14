@@ -152,7 +152,7 @@ export default function Courbes() {
           ) : (
             <View style={{ height: 220, justifyContent: 'center' }}>
               <Texte variante="liste" attenue style={{ textAlign: 'center' }}>
-                Coche une courbe ci-dessous pour l’afficher.
+                Cocher une courbe ci-dessous pour l’afficher.
               </Texte>
             </View>
           )}

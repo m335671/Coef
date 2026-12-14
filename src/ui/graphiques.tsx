@@ -332,7 +332,7 @@ export function Regle({
           {
             valeur,
             couleur: couleur ?? c.accent,
-            texte: `toi ${nombre(valeur)}`,
+            texte: `élève ${nombre(valeur)}`,
             forme: 'point' as const,
           },
         ]

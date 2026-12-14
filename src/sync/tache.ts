@@ -70,7 +70,7 @@ export async function synchroniserComptes(): Promise<number> {
       await afficher(
         ID_NOTIFICATION_RECONNEXION,
         'Coef : reconnexion nécessaire',
-        'EcoleDirecte a fermé la session. Ouvre Coef pour te reconnecter.',
+        'EcoleDirecte a fermé la session. Ouvrez Coef pour vous reconnecter.',
         'systeme',
       );
       continue;
@@ -168,8 +168,8 @@ TaskManager.defineTask(TACHE, async () => {
   if (!test && b.resultat === 'echec' && echecsConsecutifs(historique) === ECHECS_AVANT_ALERTE)
     await afficher(
       ID_NOTIFICATION_ECHECS,
-      'Coef n’arrive plus à vérifier tes notes',
-      `${ECHECS_AVANT_ALERTE} échecs d’affilée : ${b.erreur ?? 'erreur inconnue'}. Ouvre Coef pour vérifier ta connexion.`,
+      'Coef n’arrive plus à vérifier les notes',
+      `${ECHECS_AVANT_ALERTE} échecs d’affilée : ${b.erreur ?? 'erreur inconnue'}. Ouvrez Coef pour vérifier la connexion.`,
       'systeme',
     );
   if (test) await afficher(ID_NOTIFICATION_TEST, 'Test de la vérification en arrière-plan', decrireBilan(b), 'systeme');

@@ -31,7 +31,7 @@ export default function DetailNote() {
     return (
       <Ecran>
         <EnTete titre="Note" retour />
-        <Texte>Cette note n’existe plus dans tes données.</Texte>
+        <Texte>Cette note n’existe plus dans les données.</Texte>
       </Ecran>
     );
   }
@@ -81,7 +81,7 @@ export default function DetailNote() {
               valeur={valeur}
               sur={n.noteSur}
               classe={n.classe}
-              libelle={`Ta note ${valeur ?? '—'} sur ${n.noteSur}, moyenne de la classe ${n.classe.moyenne ?? '—'}, de ${n.classe.min ?? 0} à ${n.classe.max ?? n.noteSur}`}
+              libelle={`Note ${valeur ?? '—'} sur ${n.noteSur}, moyenne de la classe ${n.classe.moyenne ?? '—'}, de ${n.classe.min ?? 0} à ${n.classe.max ?? n.noteSur}`}
             />
           ) : null}
           <Texte variante="petit" style={{ color: c.accentEncre }}>
@@ -89,7 +89,7 @@ export default function DetailNote() {
               .filter(Boolean)
               .join(' · ')}
           </Texte>
-          {simulee ? <Pastille texte={`Tu l’avais simulée : ${coef(simulee.valeur)}/${simulee.noteSur}`} fond={c.surface} encre={c.negatif} /> : null}
+          {simulee ? <Pastille texte={`Simulée auparavant : ${coef(simulee.valeur)}/${simulee.noteSur}`} fond={c.surface} encre={c.negatif} /> : null}
         </Panneau>
       </Entree>
 
@@ -112,7 +112,7 @@ export default function DetailNote() {
       ) : null}
 
       {impact.valeurs && (impact.generale !== undefined || impact.matiere !== undefined) ? (
-        <Section titre="Ce qu’elle a changé" aide="Tes moyennes prévues sans cette note, puis avec." rang={3}>
+        <Section titre="Ce qu’elle a changé" aide="Les moyennes prévues sans cette note, puis avec." rang={3}>
           <Panneau>
             <AvantApres libelle={`Moyenne de ${matiere}`} valeurs={impact.valeurs.matiere} dernier={impact.generale === undefined} />
             {impact.generale !== undefined ? <AvantApres libelle="Moyenne générale" valeurs={impact.valeurs.generale} dernier /> : null}

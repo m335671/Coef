@@ -18,6 +18,7 @@ Chaque dépendance a sa justification. Pas de kit UI, pas de SDK de collecte.
 | react-dom, react-native-web | Aperçu web en mode démo uniquement. |
 | zod | Validation de chaque réponse ED (API non officielle, change sans prévenir). |
 | expo-secure-store | Jetons et clés d'appareil dans le trousseau (iOS) / Keystore (Android), jamais ailleurs. |
+| expo-local-authentication | Verrouillage facultatif de l'app par le code ou la biométrie du téléphone (Réglages › Sécurité). Le téléphone vérifie, rien n'est stocké ni transmis. |
 | expo-crypto | UUID d'appareil aléatoire généré localement (et, à l'étape 4, clé SQLCipher). |
 | @material/material-color-utilities | Palettes Material 3 (HCT) générées depuis la couleur choisie ou celle de Material You, avec des tons qui garantissent le contraste AA (vérifié par un test de propriétés). Pur JS, Apache-2.0, aucun accès réseau. Coût : ~330 Ko de source (son champ `exports` interdit d'importer seulement les deux classes utiles). |
 | zustand | Stores légers au-dessus de la base, source de vérité. |

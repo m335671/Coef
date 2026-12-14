@@ -4,8 +4,9 @@ import { useState } from 'react';
 import { StyleSheet } from 'react-native';
 
 import type { Devoir } from '@/domain/types';
+import { LigneFichier } from '@/features/vie/LigneFichier';
 import { marquerDevoirs, useDonnee } from '@/features/vie/store';
-import { Coche, Ecran, EnTete, Entree, Ligne, Panneau, Pastille, Section, Texte } from '@/ui/composants';
+import { Coche, Ecran, EnTete, Entree, Panneau, Pastille, Section, Texte } from '@/ui/composants';
 import { jour, jourLong } from '@/ui/format';
 import { espace, useCouleurs } from '@/ui/theme';
 
@@ -14,6 +15,8 @@ export default function DetailDevoir() {
   const { id, eleve } = useLocalSearchParams<{ id: string; eleve: string }>();
   const d = useDonnee<Devoir[]>(`devoirs:${eleve}`)?.valeur?.find((x) => x.id === id);
   const [erreur, setErreur] = useState(false);
+  // Un cache d'avant la v0.4.11 ne gardait que les noms : ils attendent la prochaine actualisation.
+  const pieces = d?.pieces?.filter((p) => typeof p === 'object');
 
   if (!d) {
     return (
@@ -62,15 +65,11 @@ export default function DetailDevoir() {
           </Panneau>
         </Section>
       ) : null}
-      {d.pieces ? (
-        <Section titre="Pièces jointes" aide="Leur téléchargement arrivera avec les documents." rang={4}>
+      {pieces?.length ? (
+        <Section titre={pieces.length > 1 ? 'Pièces jointes' : 'Pièce jointe'} aide="Téléchargée chez EcoleDirecte, ouverte sur le téléphone." rang={4}>
           <Panneau>
-            {d.pieces.map((p, i) => (
-              <Ligne key={p} dernier={i === d.pieces!.length - 1}>
-                <Texte variante="liste" style={{ flex: 1 }} numberOfLines={2}>
-                  {p}
-                </Texte>
-              </Ligne>
+            {pieces.map((f, i) => (
+              <LigneFichier key={f.id} f={f} dernier={i === pieces.length - 1} />
             ))}
           </Panneau>
         </Section>

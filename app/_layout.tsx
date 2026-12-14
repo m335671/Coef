@@ -5,13 +5,14 @@ import { Geist_700Bold } from '@expo-google-fonts/geist/700Bold';
 import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { chargerApparence, lireCouleurSysteme } from '@/features/apparence';
 import { useSimulation } from '@/features/notes/simulation';
 import { useNotes } from '@/features/notes/store';
+import { chargerVerrou, EcranVerrou, useVerrou, verrouillerSiAbsent } from '@/features/verrou';
 import { useCouleurs } from '@/ui/theme';
 
 import { effacer } from '../modules/notifications-locales';
@@ -21,13 +22,19 @@ export default function RootLayout() {
   const c = useCouleurs();
   // Polices embarquées dans l'app (fichiers locaux, aucune requête réseau). Quatre graisses seulement.
   const [pret] = useFonts({ Geist_400Regular, Geist_500Medium, Geist_600SemiBold, Geist_700Bold });
+  const { charge, verrouille } = useVerrou();
+  const parti = useRef<number | undefined>(undefined);
 
   // Ouvrir l'app, même sans toucher la notification, vaut lecture : on retire les notifications de notes.
   useEffect(() => {
     void effacer();
     void chargerApparence();
+    void chargerVerrou();
     const abonnement = AppState.addEventListener('change', (e) => {
+      if (e === 'background') parti.current = Date.now();
       if (e !== 'active') return;
+      if (parti.current !== undefined) verrouillerSiAbsent(Date.now() - parti.current);
+      parti.current = undefined;
       void effacer();
       lireCouleurSysteme(); // le fond d'écran a pu changer
       void useSimulation.getState().rattraper(); // notes simulées remplacées pendant la synchro d'arrière-plan
@@ -39,7 +46,7 @@ export default function RootLayout() {
     return () => abonnement.remove();
   }, []);
 
-  if (!pret) return <View style={{ flex: 1, backgroundColor: c.fond }} />;
+  if (!pret || !charge) return <View style={{ flex: 1, backgroundColor: c.fond }} />;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <StatusBar style="auto" />
@@ -48,6 +55,7 @@ export default function RootLayout() {
         <Stack.Screen name="note/[id]" options={{ presentation: 'modal' }} />
         <Stack.Screen name="devoir/[id]" options={{ presentation: 'modal' }} />
       </Stack>
+      {verrouille ? <EcranVerrou /> : null}
     </GestureHandlerRootView>
   );
 }

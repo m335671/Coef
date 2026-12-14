@@ -34,7 +34,7 @@ test('devoirs : par date, consigne décodée pour les jours chargés, base64 inv
   expect(d[1]).toMatchObject({
     prof: 'M. PROF A',
     seance: 'Limites de suites : théorème des gendarmes, exemples corrigés.',
-    pieces: ['Fiche exercices limites.pdf'],
+    pieces: [{ id: '11', libelle: 'Fiche exercices limites.pdf', type: 'FICHIER_CDT' }],
   });
   expect(d[2]).toMatchObject({ prof: 'M. PROF C', seance: undefined, pieces: undefined });
   expect(d[2]!.contenu).toBe('• Lire le texte distribué\n• Préparer deux questions');

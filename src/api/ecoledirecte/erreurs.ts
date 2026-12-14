@@ -13,11 +13,11 @@ export type TypeErreurED =
 const MESSAGES: Record<TypeErreurED, string> = {
   identifiants: 'Identifiant ou mot de passe incorrect.',
   'qcm-echoue': 'Réponse incorrecte à la question de sécurité.',
-  'session-expiree': 'Session expirée : reconnecte-toi.',
+  'session-expiree': 'Session expirée : reconnexion nécessaire.',
   'version-api': "EcoleDirecte a changé de version d'API : une mise à jour de l'app est nécessaire.",
   'reponse-inattendue': "EcoleDirecte a renvoyé une réponse inattendue : l'app doit être mise à jour.",
-  serveur: 'EcoleDirecte rencontre un problème. Réessaie plus tard.',
-  bloque: 'EcoleDirecte refuse les connexions pour l’instant (pare-feu). Réessaie plus tard, ou depuis un autre réseau.',
+  serveur: 'EcoleDirecte rencontre un problème. Réessayez plus tard.',
+  bloque: 'EcoleDirecte refuse les connexions pour l’instant (pare-feu). Réessayez plus tard, ou depuis un autre réseau.',
   reseau: 'EcoleDirecte est injoignable.',
 };
 

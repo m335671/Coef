@@ -90,8 +90,8 @@ export type Devoir = {
   prof?: string;
   /** Ce qui a été fait en classe ce jour-là (contenu de séance), en texte brut. */
   seance?: string;
-  /** Noms des pièces jointes (le téléchargement viendra avec les documents). */
-  pieces?: string[];
+  /** Pièces jointes du travail à faire. */
+  pieces?: Fichier[];
 };
 
 export type TypeEvenement = 'absence' | 'retard' | 'punition' | 'sanction' | 'encouragement' | 'dispense' | 'autre';

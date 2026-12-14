@@ -38,7 +38,7 @@ test('la vraie note prend la place de la plus ancienne simulée de sa matière',
   expect(r.nouveaux).toEqual([{ cle, hypothese: sim.notes[cle]![0], noteId: 'n1', date: '2026-11-17T10:00:00Z' }]);
   expect(r.remplacees).toHaveLength(1);
   const a = annonceRemplacement(r.nouveaux, { ...d, notes: [...d.notes, n] }, () => 'Maths');
-  expect(a).toEqual({ titre: 'Ta note simulée est arrivée', texte: 'Maths 14/20 (simulée : 15/20). La vraie note remplace la simulée.' });
+  expect(a).toEqual({ titre: 'La note simulée est arrivée', texte: 'Maths 14/20 (simulée : 15/20). La vraie note remplace la simulée.' });
 });
 
 test('rien ne bouge : autre élève, autre matière, hors période, note non chiffrée ou non significative', () => {
