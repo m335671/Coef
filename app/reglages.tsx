@@ -12,7 +12,7 @@ import { useCompte } from '@/features/compte/store';
 import { useSimulation } from '@/features/notes/simulation';
 import { SectionsApparence } from '@/features/ReglagesApparence';
 import { useNotes } from '@/features/notes/store';
-import { changerVerrou, DELAI_VERROU_MS, useVerrou } from '@/features/verrou';
+import { changerDelaiVerrou, changerVerrou, DELAIS_VERROU, useVerrou } from '@/features/verrou';
 import { annonce } from '@/sync/annonce';
 import { depot, ecrirePreference, lirePreference } from '@/storage/base';
 import { synchroniser } from '@/sync/synchro';
@@ -39,6 +39,7 @@ export default function Reglages() {
   const [ecran, setEcran] = useState<EcranVerrouille>(ECRAN_VERROUILLE_DEFAUT);
   const [info, setInfo] = useState('');
   const verrou = useVerrou((s) => s.actif);
+  const delaiVerrou = useVerrou((s) => s.delai);
   const [infoVerrou, setInfoVerrou] = useState<string>();
 
   const [bilanFond, setBilanFond] = useState<BilanFond>();
@@ -188,7 +189,7 @@ export default function Reglages() {
       {!MODE_DEMO && Platform.OS !== 'web' ? (
         <Section
           titre="Sécurité"
-          aide={`Le code ou la biométrie du téléphone est demandé à l’ouverture de Coef et au retour après ${DELAI_VERROU_MS / 1000} secondes d’absence.`}>
+          aide="Le code ou la biométrie du téléphone est demandé à l’ouverture de Coef et au retour dans l’app, selon le délai choisi.">
           <Coche
             libelle="Verrouiller avec le code ou la biométrie du téléphone"
             coche={verrou}
@@ -201,6 +202,24 @@ export default function Reglages() {
             <Texte variante="petit" style={{ color: c.negatif }}>
               {infoVerrou}
             </Texte>
+          ) : null}
+          {verrou ? (
+            <>
+              <Texte variante="liste" moyen>
+                Verrouiller au retour dans l’app
+              </Texte>
+              <Panneau>
+                {DELAIS_VERROU.map((d, i) => (
+                  <Choix
+                    key={d.ms}
+                    titre={d.titre}
+                    actif={delaiVerrou === d.ms}
+                    dernier={i === DELAIS_VERROU.length - 1}
+                    onPress={() => void changerDelaiVerrou(d.ms).catch(() => setInfoVerrou('Le délai n’a pas pu être enregistré.'))}
+                  />
+                ))}
+              </Panneau>
+            </>
           ) : null}
         </Section>
       ) : null}
