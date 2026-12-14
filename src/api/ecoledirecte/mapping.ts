@@ -367,7 +367,8 @@ export function versDevoirs(liste: z.infer<typeof devoirsAFaire>, jours: z.infer
   for (const j of jours)
     for (const m of j.matieres)
       if (m.aFaire) {
-        const pieces = (m.aFaire.documents ?? []).map((d) => d.libelle).filter((x): x is string => !!x);
+        // Téléchargées comme les autres fichiers, type FICHIER_CDT (hypothèse, docs/API-ED.md) quand ED ne le donne pas.
+        const pieces = (m.aFaire.documents ?? []).map((d) => ({ id: String(d.id), libelle: d.libelle || 'Pièce jointe', type: d.type || 'FICHIER_CDT' }));
         details.set(String(m.aFaire.idDevoir), {
           contenu: contenuED(m.aFaire.contenu),
           prof: m.nomProf?.trim() || undefined,
