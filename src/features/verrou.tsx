@@ -11,18 +11,38 @@ import { Bouton, Texte } from '@/ui/composants';
 import { espace, useCouleurs } from '@/ui/theme';
 
 const PREF_VERROU = 'securite.verrou';
-/** Absence au-delà de laquelle l'app se reverrouille (un fichier ouvert dans une autre app ne la verrouille pas). */
+const PREF_DELAI = 'securite.verrou.delai';
+/** Absence au-delà de laquelle l'app se reverrouille, réglable ; 30 s par défaut (ouvrir un fichier ailleurs ne la verrouille pas). */
 export const DELAI_VERROU_MS = 30_000;
+export const DELAIS_VERROU: { ms: number; titre: string }[] = [
+  { ms: 0, titre: 'Immédiatement' },
+  { ms: 30_000, titre: 'Après 30 secondes' },
+  { ms: 60_000, titre: 'Après 1 minute' },
+  { ms: 5 * 60_000, titre: 'Après 5 minutes' },
+  { ms: 15 * 60_000, titre: 'Après 15 minutes' },
+];
 
-export const useVerrou = create<{ charge: boolean; actif: boolean; verrouille: boolean }>(() => ({ charge: false, actif: false, verrouille: false }));
+export const useVerrou = create<{ charge: boolean; actif: boolean; verrouille: boolean; delai: number }>(() => ({
+  charge: false,
+  actif: false,
+  verrouille: false,
+  delai: DELAI_VERROU_MS,
+}));
 
 export async function chargerVerrou(): Promise<void> {
   const actif = MODE_DEMO ? false : await lirePreference(PREF_VERROU, false).catch(() => false);
-  useVerrou.setState({ charge: true, actif, verrouille: actif });
+  const delai = MODE_DEMO ? DELAI_VERROU_MS : await lirePreference(PREF_DELAI, DELAI_VERROU_MS).catch(() => DELAI_VERROU_MS);
+  useVerrou.setState({ charge: true, actif, verrouille: actif, delai });
+}
+
+export async function changerDelaiVerrou(delai: number): Promise<void> {
+  useVerrou.setState({ delai });
+  await ecrirePreference(PREF_DELAI, delai);
 }
 
 export function verrouillerSiAbsent(absenceMs: number): void {
-  if (useVerrou.getState().actif && absenceMs >= DELAI_VERROU_MS) useVerrou.setState({ verrouille: true });
+  const { actif, delai } = useVerrou.getState();
+  if (actif && absenceMs >= delai) useVerrou.setState({ verrouille: true });
 }
 
 const identifier = (promptMessage: string) => LocalAuthentication.authenticateAsync({ promptMessage, cancelLabel: 'Annuler' }).then((r) => r.success);
