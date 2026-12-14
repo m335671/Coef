@@ -92,7 +92,7 @@ export default function Simulation() {
     return (
       <Ecran>
         <EnTete titre="Simulation" action={fermer} />
-        <Texte>Synchronise d’abord tes notes.</Texte>
+        <Texte>Les notes doivent d’abord être synchronisées.</Texte>
       </Ecran>
     );
   }
@@ -247,7 +247,7 @@ export default function Simulation() {
           </Presse>
         ) : (
           <Texte variante="petit" attenue>
-            Aucune simulation active : la moyenne affichée est celle de tes vraies notes.
+            Aucune simulation active : la moyenne affichée est celle des vraies notes.
           </Texte>
         )}
       </Entree>
@@ -803,7 +803,7 @@ function Calcul({
       {!atteint ? (
         <Section
           titre="Par matière"
-          aide="En couleur : les matières où c’est atteignable, de la plus facile à la plus difficile. Touche une matière pour voir sa note."
+          aide="En couleur : les matières où c’est atteignable, de la plus facile à la plus difficile. Toucher une matière pour voir sa note."
           rang={4}>
           <Panneau>
             {rangees.map((r, i) => {
@@ -892,7 +892,7 @@ function MesNotes({
     );
   }
   return (
-    <Section titre="Tes notes de la période" aide="Touche une note pour changer sa valeur ou l’exclure du calcul. Tes vraies notes ne changent pas." rang={1}>
+    <Section titre="Notes de la période" aide="Toucher une note pour changer sa valeur ou l’exclure du calcul. Les vraies notes ne changent pas." rang={1}>
       <View style={{ gap: espace.m }}>
         {codes.map((code) => (
           <View key={code} style={{ gap: espace.xs }}>

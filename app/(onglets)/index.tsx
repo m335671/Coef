@@ -251,8 +251,8 @@ export default function Accueil() {
           </Tuile>
         </View>
 
-        <Tuile rang={4} large fond={c.surface} bord={c.bord} onPress={() => router.navigate('/agenda')} libelle={`Ta journée : ${duJour.length} cours`}>
-          <Texte variante="section">Ta journée</Texte>
+        <Tuile rang={4} large fond={c.surface} bord={c.bord} onPress={() => router.navigate('/agenda')} libelle={`Aujourd’hui : ${duJour.length} cours`}>
+          <Texte variante="section">Aujourd’hui</Texte>
           {!pret(etatEdt) ? (
             <View style={{ gap: espace.m, paddingVertical: espace.s }}>
               {[70, 50, 62].map((l) => (

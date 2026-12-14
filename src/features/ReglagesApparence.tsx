@@ -45,7 +45,7 @@ export function SectionsApparence() {
                   Couleurs du fond d’écran
                 </Texte>
                 <Texte variante="petit" attenue>
-                  Material You : Coef prend la couleur de ton téléphone
+                  Material You : Coef prend la couleur du téléphone
                 </Texte>
               </View>
               <Switch

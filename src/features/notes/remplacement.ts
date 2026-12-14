@@ -60,7 +60,7 @@ export function annonceRemplacement(
   });
   if (lignes.length === 0) return undefined;
   return {
-    titre: `${pour}${lignes.length === 1 ? 'Ta note simulée est arrivée' : `${lignes.length} notes simulées sont arrivées`}`,
+    titre: `${pour}${lignes.length === 1 ? 'La note simulée est arrivée' : `${lignes.length} notes simulées sont arrivées`}`,
     texte: `${lignes.join(' · ')}. La vraie note remplace la simulée.`,
   };
 }

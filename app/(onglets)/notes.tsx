@@ -269,7 +269,7 @@ export default function Notes() {
                         </Texte>
                         {etaitSimulee.has(n.id) ? (
                           <Texte variante="petit" style={{ color: c.negatif }}>
-                            Tu l’avais simulée : {coef(etaitSimulee.get(n.id)!.valeur)}/{etaitSimulee.get(n.id)!.noteSur}
+                            Simulée auparavant : {coef(etaitSimulee.get(n.id)!.valeur)}/{etaitSimulee.get(n.id)!.noteSur}
                           </Texte>
                         ) : null}
                       </View>
@@ -289,7 +289,7 @@ export default function Notes() {
             titre="Matières"
             aide={
               edition
-                ? 'Attrape ≡ et fais glisser. L’ordre est gardé sur ce téléphone.'
+                ? 'Attraper ≡ et faire glisser. L’ordre est gardé sur ce téléphone.'
                 : `${vue.periode.libelle} · moyennes ${simule ? 'simulées' : 'prévues'}`
             }
             rang={5}
@@ -387,7 +387,7 @@ export default function Notes() {
             </Feuille>
           </Section>
           <Texte variante="petit" attenue>
-            Moyennes prévues par Coef à partir de tes notes. Client non officiel, non affilié à EcoleDirecte.
+            Moyennes prévues par Coef à partir des notes reçues. Client non officiel, non affilié à EcoleDirecte.
           </Texte>
         </>
       ) : null}
@@ -913,7 +913,7 @@ function Moyenne({
           sousPas={1}
           plage={plage}
           marques={[
-            { valeur: g, couleur: teinte, texte: `${simule ? 'simulée' : 'toi'} ${moyenne(g)}`, forme: 'point' },
+            { valeur: g, couleur: teinte, texte: `${simule ? 'simulée' : 'élève'} ${moyenne(g)}`, forme: 'point' },
             ...(simule && reelle !== g
               ? [{ valeur: reelle, couleur: c.attenue, texte: `réelle ${moyenne(reelle)}`, forme: 'trait' as const, cote: 'haut' as const }]
               : []),
@@ -945,7 +945,7 @@ function Moyenne({
           </Texte>
         </Presse>
       ) : null}
-      {reelle !== undefined && g !== undefined ? <Ecart valeur={g - reelle} suffixe={`par rapport à ta moyenne prévue (${moyenne(reelle)})`} /> : null}
+      {reelle !== undefined && g !== undefined ? <Ecart valeur={g - reelle} suffixe={`par rapport à la moyenne prévue (${moyenne(reelle)})`} /> : null}
       {vue?.ecart !== undefined && vue.depuis ? <Ecart valeur={vue.ecart} suffixe={`depuis la synchro du ${jour(vue.depuis)}`} /> : null}
       {courbe.length > 1 ? (
         <View style={{ gap: espace.xs }}>
@@ -1000,7 +1000,7 @@ function ComparaisonED({ visible, onFermer, vue }: { visible: boolean; onFermer:
         EcoleDirecte recalcule ses moyennes une fois par nuit{calcul ? ` (dernier calcul le ${jour(calcul)})` : ''}. Coef refait ce calcul avec les mêmes notes,
         sans celles saisies depuis, et compare au centième près.
         {cal.verifie
-          ? ' Tout tombe juste : la moyenne prévue suit la règle de ton établissement.'
+          ? ' Tout tombe juste : la moyenne prévue suit la règle de l’établissement.'
           : ' Une différence persistante veut dire qu’ED applique une règle que Coef ne connaît pas encore.'}
       </Texte>
       <View style={{ maxHeight: 380 }}>

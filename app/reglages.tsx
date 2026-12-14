@@ -1,4 +1,5 @@
 // Réglages. Sa question : « Qu'est-ce que l'app garde et montre de moi ? »
+import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Alert, AppState, Linking, Platform } from 'react-native';
@@ -11,12 +12,13 @@ import { useCompte } from '@/features/compte/store';
 import { useSimulation } from '@/features/notes/simulation';
 import { SectionsApparence } from '@/features/ReglagesApparence';
 import { useNotes } from '@/features/notes/store';
+import { changerVerrou, DELAI_VERROU_MS, useVerrou } from '@/features/verrou';
 import { annonce } from '@/sync/annonce';
 import { depot, ecrirePreference, lirePreference } from '@/storage/base';
 import { synchroniser } from '@/sync/synchro';
 import { type BilanFond, decrireBilan, regularite } from '@/sync/historique';
 import { ECRAN_VERROUILLE_DEFAUT, PREF_BILAN_FOND, PREF_ECRAN_VERROUILLE, PREF_HISTORIQUE_FOND } from '@/sync/tache';
-import { Bouton, Choix, Ecran, EnTete, Ligne, Panneau, Presse, Section, Texte } from '@/ui/composants';
+import { Bouton, Choix, Coche, Ecran, EnTete, Ligne, Panneau, Presse, Section, Texte } from '@/ui/composants';
 import { espace, useCouleurs } from '@/ui/theme';
 
 import { afficher, batterieOptimisee, type EcranVerrouille, exempterBatterie } from '../modules/notifications-locales';
@@ -36,6 +38,8 @@ export default function Reglages() {
   const c = useCouleurs();
   const [ecran, setEcran] = useState<EcranVerrouille>(ECRAN_VERROUILLE_DEFAUT);
   const [info, setInfo] = useState('');
+  const verrou = useVerrou((s) => s.actif);
+  const [infoVerrou, setInfoVerrou] = useState<string>();
 
   const [bilanFond, setBilanFond] = useState<BilanFond>();
   const [historique, setHistorique] = useState<BilanFond[]>([]);
@@ -80,7 +84,7 @@ export default function Reglages() {
 
   function confirmerEffacement() {
     const titre = 'Tout effacer ?';
-    const texte = 'Notes, clés et jetons seront supprimés de ce téléphone. Il faudra te reconnecter et répondre à la question de sécurité.';
+    const texte = 'Notes, clés et jetons seront supprimés de ce téléphone. Il faudra se reconnecter et répondre à la question de sécurité.';
     if (Platform.OS === 'web') return; // aperçu web : démo, rien à effacer
     Alert.alert(titre, texte, [
       { text: 'Annuler', style: 'cancel' },
@@ -94,7 +98,7 @@ export default function Reglages() {
     try {
       const i = await depot.lire(eleveId);
       const derniere = i && [...i.donnees.notes].sort((a, b) => (a.dateSaisie ?? a.date).localeCompare(b.dateSaisie ?? b.date)).pop();
-      if (!i || !derniere || !client) return setInfo('Synchronise d’abord tes notes.');
+      if (!i || !derniere || !client) return setInfo('Les notes doivent d’abord être synchronisées.');
       await depot.ecrire(eleveId, {
         ...i,
         donnees: { ...i.donnees, notes: i.donnees.notes.filter((n) => n.id !== derniere.id) },
@@ -131,7 +135,7 @@ export default function Reglages() {
 
       <Section
         titre="Notifications"
-        aide="Une notification par nouvelle note, note modifiée ou nouveau message, vérifiés en arrière-plan au plus une fois par heure.">
+        aide="Une notification par nouvelle note, note modifiée, nouveau message ou nouveau document, vérifiés en arrière-plan au plus une fois par heure.">
         <Texte variante="liste" moyen>
           Sur l’écran verrouillé
         </Texte>
@@ -157,8 +161,8 @@ export default function Reglages() {
             </Texte>
             <Texte variante="petit" attenue>
               {optimisee
-                ? 'Android économise la batterie de Coef : c’est la cause la plus probable. Retire Coef de l’optimisation pour que la vérification passe à l’heure.'
-                : 'La batterie de Coef n’est pas optimisée : le fabricant (mise en veille des apps) ou l’économiseur de données peuvent aussi bloquer Coef en arrière-plan. Vérifie ses réglages d’arrière-plan.'}
+                ? 'Android économise la batterie de Coef : c’est la cause la plus probable. Retirer Coef de l’optimisation permet que la vérification passe à l’heure.'
+                : 'La batterie de Coef n’est pas optimisée : le fabricant (mise en veille des apps) ou l’économiseur de données peuvent aussi bloquer Coef en arrière-plan. Ses réglages d’arrière-plan sont à vérifier.'}
             </Texte>
             {optimisee ? (
               <Bouton titre="Ne plus optimiser la batterie pour Coef" onPress={exempterBatterie} />
@@ -181,6 +185,26 @@ export default function Reglages() {
         ) : null}
       </Section>
 
+      {!MODE_DEMO && Platform.OS !== 'web' ? (
+        <Section
+          titre="Sécurité"
+          aide={`Le code ou la biométrie du téléphone est demandé à l’ouverture de Coef et au retour après ${DELAI_VERROU_MS / 1000} secondes d’absence.`}>
+          <Coche
+            libelle="Verrouiller avec le code ou la biométrie du téléphone"
+            coche={verrou}
+            onChange={(v) => {
+              setInfoVerrou(undefined);
+              changerVerrou(v).then(setInfoVerrou, () => setInfoVerrou('Le verrouillage n’a pas pu être modifié.'));
+            }}
+          />
+          {infoVerrou ? (
+            <Texte variante="petit" style={{ color: c.negatif }}>
+              {infoVerrou}
+            </Texte>
+          ) : null}
+        </Section>
+      ) : null}
+
       {!MODE_DEMO ? (
         <Section titre="Compte" aide={eleves.map((e) => `${e.prenom} ${e.nom}${e.classe ? ` · ${e.classe}` : ''}`).join('\n')}>
           <Bouton
@@ -198,7 +222,7 @@ export default function Reglages() {
 
       <Section titre="Confidentialité">
         <Texte variante="liste">
-          Tes notes restent sur ce téléphone, dans une base chiffrée dont la clé ne le quitte jamais. Coef ne parle qu’à EcoleDirecte : aucun serveur à nous,
+          Les notes restent sur ce téléphone, dans une base chiffrée dont la clé ne le quitte jamais. Coef ne parle qu’à EcoleDirecte : aucun serveur à nous,
           aucune mesure d’audience, aucune publicité.
         </Texte>
       </Section>
@@ -218,6 +242,10 @@ export default function Reglages() {
           {info ? <Texte variante="liste">{info}</Texte> : null}
         </Section>
       ) : null}
+
+      <Texte variante="petit" attenue style={{ textAlign: 'center' }}>
+        Coef {Constants.expoConfig?.version ?? ''}
+      </Texte>
     </Ecran>
   );
 }
