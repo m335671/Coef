@@ -10,6 +10,7 @@ import Animated, { runOnJS, useAnimatedStyle, useReducedMotion, useSharedValue, 
 import { ErreurED } from '@/api/ecoledirecte/erreurs';
 import { MODE_DEMO } from '@/demo';
 import { AUJOURDHUI_DEMO, coursDemo, devoirsDemo, LUNDI_DEMO, MAINTENANT_DEMO } from '@/demo/vie';
+import { estConge } from '@/domain/cours';
 import type { Cours, Devoir } from '@/domain/types';
 import { useEleveActif, useEleves } from '@/features/compte/eleves';
 import { useCouleurMatiere } from '@/features/notes/familles';
@@ -87,7 +88,9 @@ export default function Agenda() {
   const suit = useAnimatedStyle(() => ({ transform: [{ translateX: tx.value }] }));
   const [dispo, setDispo] = useState(0);
   const [ouvert, setOuvert] = useState<Cours>();
-  const cours = (etat?.valeur ?? []).filter((x) => x.debut.startsWith(jourChoisi));
+  const duJour = (etat?.valeur ?? []).filter((x) => x.debut.startsWith(jourChoisi));
+  const cours = duJour.filter((x) => !estConge(x));
+  const conge = duJour.some(estConge);
   const maintenant = MODE_DEMO ? MAINTENANT_DEMO : `${aujourdhui} ${horloge.toTimeString().slice(0, 5)}`;
 
   return (
@@ -176,6 +179,7 @@ export default function Agenda() {
               <View style={{ flex: 1 }} onLayout={(e) => setDispo(e.nativeEvent.layout.height)}>
                 <Frise
                   cours={cours}
+                  conge={conge}
                   devoirs={devoirs.filter((d) => d.pour === jourChoisi)}
                   maintenant={jourChoisi === aujourdhui ? maintenant : undefined}
                   dispo={dispo}
@@ -206,12 +210,15 @@ const minutes = (dt: string) => Number(dt.slice(11, 13)) * 60 + Number(dt.slice(
  */
 function Frise({
   cours,
+  conge,
   devoirs,
   maintenant,
   dispo,
   onCours,
 }: {
   cours: Cours[];
+  /** Jour de congé posé par l'établissement : dit à la place de « pas de cours ». */
+  conge: boolean;
   devoirs: Devoir[];
   maintenant?: string;
   dispo: number;
@@ -309,7 +316,7 @@ function Frise({
             {tries.length === 0 ? (
               <View style={styles.vide}>
                 <Texte variante="liste" attenue>
-                  Pas de cours ce jour-là.
+                  {conge ? 'Congés : pas de cours ce jour-là.' : 'Pas de cours ce jour-là.'}
                 </Texte>
               </View>
             ) : null}
