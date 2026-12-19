@@ -348,7 +348,8 @@ export function versCours(d: z.infer<typeof emploiDuTemps>): Cours[] {
   return d
     .map((c) => ({
       id: String(c.id),
-      matiere: nomMatiere(c.matiere || c.text || 'Cours'),
+      // Matière parfois réduite à des espaces (congés : le libellé « CONGÉS » est alors dans text).
+      matiere: nomMatiere(c.matiere?.trim() || c.text?.trim() || 'Cours'),
       codeMatiere: c.codeMatiere || undefined,
       debut: c.start_date.slice(0, 16),
       fin: c.end_date.slice(0, 16),
