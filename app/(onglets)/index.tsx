@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { MODE_DEMO } from '@/demo';
 import { AUJOURDHUI_DEMO, coursDemo, devoirsDemo, MAINTENANT_DEMO, vieScolaireDemo } from '@/demo/vie';
+import { estConge } from '@/domain/cours';
 import type { Cours, Devoir, EvenementVieScolaire } from '@/domain/types';
 import { useEleveActif } from '@/features/compte/eleves';
 import { useCouleurMatiere } from '@/features/notes/familles';
@@ -66,7 +67,8 @@ export default function Accueil() {
   const instantane = etatNotes?.instantane;
   const etatEdt = useDonnee<Cours[]>(cles.edt);
   const etatDevoirs = useDonnee<Devoir[]>(cles.devoirs);
-  const cours = etatEdt?.valeur ?? [];
+  const cours = (etatEdt?.valeur ?? []).filter((x) => !estConge(x));
+  const conge = !!etatEdt?.valeur?.some((x) => estConge(x) && x.debut.startsWith(aujourdhui));
   const devoirs = etatDevoirs?.valeur ?? [];
   const vie = useDonnee<EvenementVieScolaire[]>(cles.vie)?.valeur ?? [];
   // Squelette tant que la donnée n'est pas là (et un court instant au lancement, pour que tout arrive d'un bloc).
@@ -261,7 +263,7 @@ export default function Accueil() {
             </View>
           ) : duJour.length === 0 ? (
             <Texte variante="liste" attenue>
-              Pas de cours aujourd’hui.
+              {conge ? 'Congés : pas de cours aujourd’hui.' : 'Pas de cours aujourd’hui.'}
             </Texte>
           ) : (
             duJour.map((x) => {
