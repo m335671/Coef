@@ -5,6 +5,7 @@ const mockReconnexion = jest.fn();
 const mockOublier = jest.fn(async () => undefined);
 let mockProfils: unknown[] = [];
 
+jest.mock('@/features/annonces', () => ({ signalerReconnexion: async () => undefined }));
 jest.mock('@/api/ecoledirecte/client', () => ({ ClientED: jest.fn(), reconnexion: (...a: unknown[]) => mockReconnexion(...a) }));
 jest.mock('@/api/ecoledirecte/mapping', () => ({ versProfil: (x: unknown) => x }));
 jest.mock('@/storage/secrets', () => ({

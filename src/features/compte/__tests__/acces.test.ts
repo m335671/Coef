@@ -10,6 +10,7 @@ const mockCookies = jest.fn();
 const mockConnexion = jest.fn();
 let mockMdp: string | null;
 
+jest.mock('@/features/annonces', () => ({ signalerReconnexion: async () => undefined }));
 jest.mock('@/api/ecoledirecte/client', () => ({
   reconnexion: (...a: unknown[]) => mockReconnexion(...a),
   connexion: (...a: unknown[]) => mockConnexion(...a),
