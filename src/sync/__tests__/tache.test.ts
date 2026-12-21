@@ -7,6 +7,7 @@ const mockReconnexion = jest.fn();
 const mockOublier = jest.fn(async (_id: string) => undefined);
 const mockAfficher = jest.fn(async (..._a: unknown[]) => true);
 
+jest.mock('@/features/annonces', () => ({ signalerReconnexion: async () => undefined }));
 jest.mock('expo-task-manager', () => ({ defineTask: jest.fn(), isTaskRegisteredAsync: jest.fn() }));
 jest.mock('expo-background-task', () => ({ BackgroundTaskResult: { Success: 1, Failed: 2 }, BackgroundTaskStatus: { Available: 2 } }));
 jest.mock('@/api/ecoledirecte/client', () => ({ ClientED: jest.fn(), reconnexion: (...a: unknown[]) => mockReconnexion(...a) }));

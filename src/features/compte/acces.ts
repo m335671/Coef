@@ -2,9 +2,11 @@
 // fois, deux reconnexions simultanées avec le même jeton en perdaient une, et le compte était oublié à tort.
 import { type Acces, connexion, reconnexion, type Session } from '@/api/ecoledirecte/client';
 import { ErreurED } from '@/api/ecoledirecte/erreurs';
+import { signalerReconnexion } from '@/features/annonces';
 import { lireAcces, lireMotDePasse, oublierCompte, sauverAcces } from '@/storage/secrets';
 
 import { effacerCookies } from '../../../modules/notifications-locales';
+
 
 let file: Promise<unknown> = Promise.resolve();
 
@@ -52,7 +54,10 @@ async function parMotDePasse(idCompte: string, acces: Acces, refus: ErreurED): P
     effacerCookies(); // connexion par mot de passe : session vierge, comme à l'écran de connexion
     try {
       const r = await connexion({ identifiant: acces.identifiant, motDePasse, uuid: acces.uuid, appareil: acces.appareil });
-      if (r.etape === 'connecte') return r.session;
+      if (r.etape === 'connecte') {
+        await signalerReconnexion().catch(() => undefined); // l'annonce ne doit pas faire échouer la reconnexion
+        return r.session;
+      }
     } catch (e) {
       if (!(e instanceof ErreurED && (e.type === 'identifiants' || e.type === 'session-expiree'))) throw e;
     }

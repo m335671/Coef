@@ -19,3 +19,6 @@ export function viderJournal(): string[] {
   entrees = [];
   return j;
 }
+
+/** Lecture sans vider (menu développeur). */
+export const lireJournal = (): readonly string[] => entrees;

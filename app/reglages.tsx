@@ -1,7 +1,7 @@
 // Réglages. Sa question : « Qu'est-ce que l'app garde et montre de moi ? »
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, AppState, Linking, Platform } from 'react-native';
 
 import { CAPTURE } from '@/api/ecoledirecte/capture';
@@ -32,6 +32,8 @@ const CHOIX: { cle: EcranVerrouille; titre: string; aide: string }[] = [
   },
   { cle: 'rien', titre: 'Rien', aide: "La notification n'apparaît qu'une fois le téléphone déverrouillé." },
 ];
+
+const APPUIS_DEV = 20;
 
 export default function Reglages() {
   const { profils, deconnecter, toutEffacer, client, idCompte } = useCompte();
@@ -120,6 +122,21 @@ export default function Reglages() {
   }
 
   const eleves = profils.flatMap((p) => p.eleves);
+
+  // 20 appuis sur la version : menu développeur (le compte repart de zéro après 3 s sans appui).
+  const [appuis, setAppuis] = useState(0);
+  const pause = useRef<ReturnType<typeof setTimeout>>(undefined);
+  function appuiVersion() {
+    clearTimeout(pause.current);
+    const n = appuis + 1;
+    if (n >= APPUIS_DEV) {
+      setAppuis(0);
+      router.push('/developpeur');
+      return;
+    }
+    setAppuis(n);
+    pause.current = setTimeout(() => setAppuis(0), 3_000);
+  }
 
   async function seDeconnecter() {
     await deconnecter();
@@ -292,9 +309,12 @@ export default function Reglages() {
         </Section>
       ) : null}
 
-      <Texte variante="petit" attenue style={{ textAlign: 'center' }}>
-        Coef {Constants.expoConfig?.version ?? ''}
-      </Texte>
+      <Presse onPress={appuiVersion} libelleAccessible={`Coef ${Constants.expoConfig?.version ?? ''}`}>
+        <Texte variante="petit" attenue style={{ textAlign: 'center' }}>
+          Coef {Constants.expoConfig?.version ?? ''}
+          {appuis >= 15 && appuis < APPUIS_DEV ? ` · encore ${APPUIS_DEV - appuis}` : ''}
+        </Texte>
+      </Presse>
     </Ecran>
   );
 }
