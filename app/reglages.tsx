@@ -15,6 +15,7 @@ import { useNotes } from '@/features/notes/store';
 import { changerDelaiVerrou, changerVerrou, DELAIS_VERROU, useVerrou } from '@/features/verrou';
 import { annonce } from '@/sync/annonce';
 import { depot, ecrirePreference, lirePreference } from '@/storage/base';
+import { motDePasseGarde, oublierMotDePasse } from '@/storage/secrets';
 import { synchroniser } from '@/sync/synchro';
 import { type BilanFond, decrireBilan, regularite } from '@/sync/historique';
 import { ECRAN_VERROUILLE_DEFAUT, PREF_BILAN_FOND, PREF_ECRAN_VERROUILLE, PREF_HISTORIQUE_FOND } from '@/sync/tache';
@@ -33,7 +34,11 @@ const CHOIX: { cle: EcranVerrouille; titre: string; aide: string }[] = [
 ];
 
 export default function Reglages() {
-  const { profils, deconnecter, toutEffacer, client } = useCompte();
+  const { profils, deconnecter, toutEffacer, client, idCompte } = useCompte();
+  const [reconnexionAuto, setReconnexionAuto] = useState<boolean>();
+  useEffect(() => {
+    if (idCompte && !MODE_DEMO) void motDePasseGarde(idCompte).then(setReconnexionAuto, () => undefined);
+  }, [idCompte]);
   const vider = useNotes((s) => s.vider);
   const c = useCouleurs();
   const [ecran, setEcran] = useState<EcranVerrouille>(ECRAN_VERROUILLE_DEFAUT);
@@ -115,6 +120,25 @@ export default function Reglages() {
   }
 
   const eleves = profils.flatMap((p) => p.eleves);
+
+  async function seDeconnecter() {
+    await deconnecter();
+    vider();
+    router.replace('/connexion');
+  }
+
+  function changerReconnexionAuto(v: boolean) {
+    if (!idCompte) return;
+    if (!v) {
+      void oublierMotDePasse(idCompte).then(() => setReconnexionAuto(false));
+      return;
+    }
+    // Le mot de passe n'est plus connu : il faut le saisir de nouveau, « rester connecté » coché.
+    Alert.alert('Activer la reconnexion automatique ?', 'La session sera fermée. Il suffira de se reconnecter avec « Rester connecté » coché pour que le mot de passe soit gardé, chiffré.', [
+      { text: 'Annuler', style: 'cancel' },
+      { text: 'Continuer', onPress: () => void seDeconnecter() },
+    ]);
+  }
 
   return (
     <Ecran>
@@ -221,6 +245,16 @@ export default function Reglages() {
               </Panneau>
             </>
           ) : null}
+          {reconnexionAuto !== undefined ? (
+            <>
+              <Coche libelle="Reconnexion automatique" coche={reconnexionAuto} onChange={changerReconnexionAuto} />
+              <Texte variante="petit" attenue>
+                {reconnexionAuto
+                  ? 'Le mot de passe est gardé sur ce téléphone, chiffré en AES-256 par le coffre sécurisé du système, pour se reconnecter seul si EcoleDirecte ferme la session. Désactiver le supprime aussitôt ; il faudra alors le saisir si la session est fermée.'
+                  : 'Le mot de passe n’est pas gardé. L’activer déconnecte : il faut se reconnecter avec « Rester connecté » coché pour qu’il soit gardé, chiffré en AES-256.'}
+              </Texte>
+            </>
+          ) : null}
         </Section>
       ) : null}
 
@@ -229,11 +263,7 @@ export default function Reglages() {
           <Bouton
             variante="secondaire"
             titre="Se déconnecter"
-            onPress={async () => {
-              await deconnecter();
-              vider();
-              router.replace('/connexion');
-            }}
+            onPress={() => void seDeconnecter()}
           />
           <Bouton variante="danger" titre="Tout effacer de ce téléphone" onPress={confirmerEffacement} />
         </Section>

@@ -4,10 +4,15 @@ import {
   cleBase,
   comptesEnregistres,
   lireAcces,
+  lireCleAppareil,
   lireMotDePasse,
   migrerSecrets,
+  motDePasseGarde,
   oublierCompte,
+  oublierMotDePasse,
+  renouvelerUuidAppareil,
   sauverAcces,
+  sauverCleAppareil,
   sauverMotDePasse,
   toutEffacerSecrets,
   uuidAppareil,
@@ -87,4 +92,27 @@ test('clé de base : 256 bits en hexadécimal, stable, effacée avec le reste', 
   expect(await cleBase()).toBe(cle);
   await toutEffacerSecrets();
   expect(memoire.size).toBe(0);
+});
+
+test('mot de passe : désactivé sans toucher au compte', async () => {
+  await sauverAcces('1', acces('a'));
+  await sauverMotDePasse('1', 'secret');
+  expect(await motDePasseGarde('1')).toBe(true);
+  await oublierMotDePasse('1');
+  expect(await motDePasseGarde('1')).toBe(false);
+  expect(await lireAcces('1')).not.toBeNull();
+});
+
+test('clé d’appareil : gardée par identifiant après déconnexion, effacée avec un nouvel uuid ou « Tout effacer »', async () => {
+  await sauverCleAppareil('eleve', { cn: 'n', cv: 'v' });
+  await sauverCleAppareil('parent', { cn: 'n2', cv: 'v2' });
+  await sauverAcces('1', acces('eleve'));
+  await oublierCompte('1');
+  expect(await lireCleAppareil('eleve')).toEqual({ cn: 'n', cv: 'v' });
+  expect(await lireCleAppareil('inconnu')).toBeUndefined();
+  await renouvelerUuidAppareil();
+  expect(await lireCleAppareil('parent')).toBeUndefined();
+  await sauverCleAppareil('eleve', { cn: 'n', cv: 'v' });
+  await toutEffacerSecrets();
+  expect(await lireCleAppareil('eleve')).toBeUndefined();
 });
