@@ -55,7 +55,9 @@ Confirmé le 16 novembre 2026 avec un identifiant inventé (aucun compte réel) 
 | User-Agent | contient `EDMOBILE v8.0.0` | navigateur |
 | Reconnexion sans mot de passe | oui (`accessToken`) | non (mot de passe stocké) |
 
-Choix : parcours mobile, car il évite de stocker le mot de passe (meilleur pour la vie privée) et c'est celui de Papillon en production.
+Choix : parcours mobile, car il évite d'envoyer le mot de passe à chaque reconnexion et c'est celui de Papillon en production.
+
+**Depuis la v0.5.0**, « rester connecté » garde aussi le mot de passe (SecureStore, AES-256) : si ED refuse l'`accessToken` (codes 505/250/520/525 au relogin), Coef refait une connexion par mot de passe avec l'uuid et la clé d'appareil (`cn`/`cv`) gardés, donc sans QCM en principe. Si ED repose quand même la question de sécurité ou refuse le mot de passe, le compte est oublié et l'élève se reconnecte. À la mise à jour vers cette version, les sessions enregistrées sont fermées une fois (`ed.version` = 2 dans SecureStore) pour que chacun saisisse son mot de passe.
 **Si l'essai réel échoue**, le parcours web avec GTK est l'alternative documentée ci-dessus.
 
 Constantes à corriger en un seul endroit : `src/api/ecoledirecte/client.ts` (`API`, `VERSION_API`, `USER_AGENT`).
@@ -98,7 +100,7 @@ Constantes à corriger en un seul endroit : `src/api/ecoledirecte/client.ts` (`A
 - **Session fermée par ED (29/11/2026, constaté, cause exacte inconnue)** : après un refus de reconnexion silencieuse, la connexion par mot de passe échouait (« EcoleDirecte rencontre un problème ») jusqu'à « Vider le stockage ». Trois choses survivaient : l'accès refusé (retenté à chaque retour dans l'app et à chaque vérification de fond, y compris pendant la connexion par mot de passe), les cookies du client HTTP natif, et l'uuid d'appareil. Désormais : accès refusé oublié aussitôt (app et tâche de fond, qui prévient par une notification), cookies effacés avant une connexion par mot de passe (Android), et sur erreur inattendue un second essai avec un nouvel uuid. Le code ED d'une erreur « serveur » s'affiche (« code 535 », « HTTP 503 ») : à relever si le problème revient.
 `POST /v3/login.awp` avec `{ identifiant, uuid, isReLogin: true, motdepasse: "???", typeCompte, accesstoken, fa: [{ cn, cv }] }`.
 - Répond comme une connexion, avec un **nouvel** `accessToken`. L'ancien ne sert qu'une fois : le nouveau est sauvegardé aussitôt, et une seule reconnexion tourne à la fois.
-- **Inconnu** : durée de vie de l'`accessToken`. S'il expire, l'app redemande le mot de passe.
+- **Inconnu** : durée de vie de l'`accessToken`. S'il expire, l'app se reconnecte avec le mot de passe gardé (« rester connecté »), sinon le redemande.
 - **Hypothèse** : Papillon envoie toujours `typeCompte: "E"`. Nous envoyons le vrai type du compte (`1` pour un parent).
 
 ## Notes — supposé

@@ -11,7 +11,7 @@ import { versProfil } from '@/api/ecoledirecte/mapping';
 import type { DocumentEleve, Message } from '@/domain/types';
 import { reconnecter } from '@/features/compte/acces';
 import { depot, ecrireCache, ecrirePreference, lireCache, lirePreference } from '@/storage/base';
-import { comptesEnregistres, sauverAcces } from '@/storage/secrets';
+import { comptesEnregistres, migrerSecrets, sauverAcces } from '@/storage/secrets';
 
 import { afficher, type EcranVerrouille, lancerTestFond } from '../../modules/notifications-locales';
 import { remplacerEnBase } from '@/features/notes/simulation';
@@ -60,6 +60,7 @@ const idNotificationDocuments = (eleveId: string) => 2_000_000_000 + (Number(ele
 export async function synchroniserComptes(): Promise<number> {
   let notifiees = 0;
   const ecranVerrouille = await lirePreference<EcranVerrouille>(PREF_ECRAN_VERROUILLE, ECRAN_VERROUILLE_DEFAUT);
+  await migrerSecrets(); // mise à jour installée sans rouvrir l'app : sessions d'avant fermées ici aussi
   for (const id of await comptesEnregistres()) {
     let session;
     try {

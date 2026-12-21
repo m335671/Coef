@@ -1,8 +1,8 @@
 // Reconnexion silencieuse partagée par l'app et la tâche de fond (même runtime JS) : l'accessToken ne sert qu'une
 // fois, deux reconnexions simultanées avec le même jeton en perdaient une, et le compte était oublié à tort.
-import { reconnexion, type Session } from '@/api/ecoledirecte/client';
+import { type Acces, connexion, reconnexion, type Session } from '@/api/ecoledirecte/client';
 import { ErreurED } from '@/api/ecoledirecte/erreurs';
-import { lireAcces, oublierCompte, sauverAcces } from '@/storage/secrets';
+import { lireAcces, lireMotDePasse, oublierCompte, sauverAcces } from '@/storage/secrets';
 
 import { effacerCookies } from '../../../modules/notifications-locales';
 
@@ -28,18 +28,35 @@ export function reconnecter(idCompte: string): Promise<Session> {
     } catch (e) {
       if (!(e instanceof ErreurED && e.type === 'session-expiree')) throw e;
       const recent = await lireAcces(idCompte);
-      if (!recent || recent.accessToken === acces.accessToken) {
-        await oublierCompte(idCompte);
-        throw e;
-      }
-      session = await reconnexion(recent).catch(async (e2: unknown) => {
-        if (e2 instanceof ErreurED && e2.type === 'session-expiree') await oublierCompte(idCompte);
-        throw e2;
-      });
+      session = await (recent && recent.accessToken !== acces.accessToken ? reconnexion(recent) : Promise.reject(e)).catch(
+        async (e2: unknown) => {
+          if (!(e2 instanceof ErreurED && e2.type === 'session-expiree')) throw e2;
+          return parMotDePasse(idCompte, recent ?? acces, e2);
+        },
+      );
     }
     await sauverAcces(idCompte, session.acces); // l'accessToken précédent ne sert plus
     return session;
   });
   file = r.catch(() => undefined);
   return r;
+}
+
+/**
+ * Dernier recours, accessToken refusé : connexion avec le mot de passe gardé (« rester connecté »). Sans mot de passe,
+ * refusé par ED ou question de sécurité reposée, le compte est oublié. Panne ou réseau : gardé, retenté plus tard.
+ */
+async function parMotDePasse(idCompte: string, acces: Acces, refus: ErreurED): Promise<Session> {
+  const motDePasse = await lireMotDePasse(idCompte);
+  if (motDePasse) {
+    effacerCookies(); // connexion par mot de passe : session vierge, comme à l'écran de connexion
+    try {
+      const r = await connexion({ identifiant: acces.identifiant, motDePasse, uuid: acces.uuid, appareil: acces.appareil });
+      if (r.etape === 'connecte') return r.session;
+    } catch (e) {
+      if (!(e instanceof ErreurED && (e.type === 'identifiants' || e.type === 'session-expiree'))) throw e;
+    }
+  }
+  await oublierCompte(idCompte);
+  throw refus;
 }

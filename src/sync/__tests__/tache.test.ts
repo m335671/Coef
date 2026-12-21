@@ -15,6 +15,8 @@ jest.mock('@/storage/secrets', () => ({
   lireAcces: async () => ({ identifiant: 'x', uuid: 'u', typeCompte: 'E', accessToken: 'mort' }),
   sauverAcces: async () => undefined,
   oublierCompte: (id: string) => mockOublier(id),
+  lireMotDePasse: async () => null,
+  migrerSecrets: async () => undefined,
 }));
 jest.mock('@/storage/base', () => ({
   depot: {},

@@ -1,6 +1,17 @@
 import * as SecureStore from 'expo-secure-store';
 
-import { cleBase, comptesEnregistres, lireAcces, oublierCompte, sauverAcces, toutEffacerSecrets, uuidAppareil } from '../secrets';
+import {
+  cleBase,
+  comptesEnregistres,
+  lireAcces,
+  lireMotDePasse,
+  migrerSecrets,
+  oublierCompte,
+  sauverAcces,
+  sauverMotDePasse,
+  toutEffacerSecrets,
+  uuidAppareil,
+} from '../secrets';
 
 jest.mock('expo-secure-store', () => {
   const m = new Map<string, string>();
@@ -43,11 +54,31 @@ test('valeur corrompue : ignorée plutôt que plantage', async () => {
   expect(await lireAcces('8')).toBeNull();
 });
 
-test('tout effacer', async () => {
+test('tout effacer (la version des secrets reste : ce qui sera sauvé ensuite est à jour)', async () => {
   await uuidAppareil();
   await sauverAcces('1', acces('a'));
+  await sauverMotDePasse('1', 'secret');
   await toutEffacerSecrets();
-  expect([...memoire.keys()]).toEqual([]);
+  expect([...memoire.keys()]).toEqual(['ed.version']);
+});
+
+test('mot de passe : oublié avec le compte', async () => {
+  await sauverAcces('1', acces('a'));
+  await sauverMotDePasse('1', 'secret');
+  expect(await lireMotDePasse('1')).toBe('secret');
+  await oublierCompte('1');
+  expect(await lireMotDePasse('1')).toBeNull();
+});
+
+test('migration : les accès d’avant la version 2 sont fermés une fois, les nouveaux gardés', async () => {
+  memoire.set('ed.acces.1', JSON.stringify(acces('a')));
+  memoire.set('ed.comptes', '["1"]');
+  await migrerSecrets();
+  expect(await comptesEnregistres()).toEqual([]);
+  expect(await lireAcces('1')).toBeNull();
+  await sauverAcces('2', acces('b'));
+  await migrerSecrets();
+  expect(await comptesEnregistres()).toEqual(['2']);
 });
 
 test('clé de base : 256 bits en hexadécimal, stable, effacée avec le reste', async () => {

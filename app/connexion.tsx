@@ -57,8 +57,8 @@ export default function Connexion() {
         r = await essayer();
       }
       if (r.etape === 'qcm') return setQcm(r);
-      setMotDePasse(''); // le mot de passe ne survit pas à la connexion
-      await ouvrir(r.session, resterConnecte);
+      setMotDePasse(''); // effacé de l'écran ; gardé chiffré seulement avec « rester connecté »
+      await ouvrir(r.session, resterConnecte, motDePasse);
       router.replace('/');
     });
 
@@ -126,7 +126,9 @@ export default function Connexion() {
               Rester connecté
             </Texte>
             <Texte variante="petit" attenue>
-              Garde une clé de reconnexion sur ce téléphone, jamais le mot de passe. Nécessaire aux notifications.
+              Garde le mot de passe sur ce téléphone, chiffré en AES-256 par le coffre sécurisé du système (Keystore, Trousseau), pour
+              se reconnecter seul si EcoleDirecte ferme la session. Jamais affiché, ni envoyé ailleurs qu’à EcoleDirecte. Nécessaire aux
+              notifications.
             </Texte>
           </View>
           <Switch value={resterConnecte} onValueChange={setResterConnecte} accessibilityLabel="Rester connecté" />

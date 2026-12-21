@@ -13,7 +13,7 @@ Références : Papillon (parcours ED, pièges de l'API ; ne pas reprendre son ar
 - **Aucun SDK tiers de collecte** : ni analytics, crash reporting, pub, A/B, Firebase, Sentry, Expo Updates (OTA), ni police/image depuis un CDN.
 - Notifications **locales** uniquement, sans jeton push.
 - **Réseau** : tout passe par `src/api/http.ts`, liste blanche des domaines ED. Test (`tests/reseau.test.ts`) et lint échouent si `fetch(` ou un client HTTP apparaît ailleurs.
-- Identifiants et jetons dans `expo-secure-store` seulement, jamais dans SQLite, AsyncStorage, logs ou messages d'erreur. Le mot de passe n'est jamais stocké : « rester connecté » garde l'`accessToken` de reconnexion (parcours mobile, voir `docs/API-ED.md`).
+- Identifiants et jetons dans `expo-secure-store` seulement, jamais dans SQLite, AsyncStorage, logs ou messages d'erreur. « Rester connecté » garde l'`accessToken` de reconnexion (parcours mobile, voir `docs/API-ED.md`) et, en secours, le mot de passe dans SecureStore (AES-256, Keystore/Trousseau), lu seulement par `features/compte/acces` pour l'envoyer à ED : jamais affiché, journalisé ni mis dans une erreur. Sans « rester connecté », rien n'est gardé.
 - Données scolaires en **SQLite chiffrée** (expo-sqlite + SQLCipher), clé générée sur l'appareil, rangée dans SecureStore.
 - Android `allowBackup=false` ; iOS `PrivacyInfo.xcprivacy` exact.
 - Bouton « Tout effacer » : base, clés, jetons.
