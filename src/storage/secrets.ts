@@ -3,7 +3,7 @@ import { getRandomBytesAsync, randomUUID } from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import { z } from 'zod';
 
-import type { Acces } from '@/api/ecoledirecte/client';
+import type { Acces, CleAppareil } from '@/api/ecoledirecte/client';
 
 // Lisible après le premier déverrouillage (synchro en arrière-plan), jamais sauvegardé hors de l'appareil.
 const OPTIONS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStore.AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY };
@@ -11,6 +11,7 @@ const CLE_UUID = 'ed.uuid';
 const CLE_INDEX = 'ed.comptes';
 const CLE_BASE = 'base.cle';
 const CLE_VERSION = 'ed.version';
+const CLE_APPAREILS = 'ed.appareils';
 const cleAcces = (id: string) => `ed.acces.${id}`;
 const cleMotDePasse = (id: string) => `ed.mdp.${id}`;
 /** 2 : mot de passe gardé avec « rester connecté » ; les sessions d'avant sont fermées pour que tous le saisissent. */
@@ -47,7 +48,23 @@ export async function uuidAppareil(): Promise<string> {
 /** Nouvel identifiant d'appareil : comme une réinstallation pour ED (la question de sécurité sera reposée). */
 export async function renouvelerUuidAppareil(): Promise<string> {
   await SecureStore.deleteItemAsync(CLE_UUID, OPTIONS);
+  await SecureStore.deleteItemAsync(CLE_APPAREILS, OPTIONS); // liées à l'ancien uuid
   return uuidAppareil();
+}
+
+const schemaAppareils = z.record(z.string(), z.object({ cn: z.string(), cv: z.string() }));
+
+/**
+ * Clé d'appareil (cn/cv) rendue par le QCM, par identifiant ED. Gardée après une déconnexion, comme l'app officielle
+ * garde l'appareil reconnu : sans elle, ED repose la question de sécurité à chaque connexion. Effacée par « Tout effacer ».
+ */
+export async function lireCleAppareil(identifiant: string): Promise<CleAppareil | undefined> {
+  return (await lireJSON(CLE_APPAREILS, schemaAppareils))?.[identifiant];
+}
+
+export async function sauverCleAppareil(identifiant: string, cle: CleAppareil): Promise<void> {
+  const toutes = (await lireJSON(CLE_APPAREILS, schemaAppareils)) ?? {};
+  await SecureStore.setItemAsync(CLE_APPAREILS, JSON.stringify({ ...toutes, [identifiant]: cle }), OPTIONS);
 }
 
 export async function comptesEnregistres(): Promise<string[]> {
@@ -72,6 +89,11 @@ export function lireAcces(idCompte: string): Promise<Acces | null> {
  */
 export async function sauverMotDePasse(idCompte: string, motDePasse: string): Promise<void> {
   await SecureStore.setItemAsync(cleMotDePasse(idCompte), motDePasse, OPTIONS);
+}
+
+/** Seulement savoir s'il est gardé (Réglages) : la valeur ne sort pas d'ici. */
+export async function motDePasseGarde(idCompte: string): Promise<boolean> {
+  return (await SecureStore.getItemAsync(cleMotDePasse(idCompte), OPTIONS)) !== null;
 }
 
 export function lireMotDePasse(idCompte: string): Promise<string | null> {
@@ -114,4 +136,5 @@ export async function toutEffacerSecrets(): Promise<void> {
   }
   await SecureStore.deleteItemAsync(CLE_INDEX, OPTIONS);
   await SecureStore.deleteItemAsync(CLE_UUID, OPTIONS);
+  await SecureStore.deleteItemAsync(CLE_APPAREILS, OPTIONS);
 }

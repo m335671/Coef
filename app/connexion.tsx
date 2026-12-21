@@ -9,7 +9,7 @@ import { ErreurED } from '@/api/ecoledirecte/erreurs';
 import { exporterCaptures, messageErreur } from '@/features/compte/essai';
 import { useCompte } from '@/features/compte/store';
 import { diagnosticBase } from '@/storage/base';
-import { renouvelerUuidAppareil, uuidAppareil } from '@/storage/secrets';
+import { lireCleAppareil, renouvelerUuidAppareil, sauverCleAppareil, uuidAppareil } from '@/storage/secrets';
 import { Bouton, Champ, Ecran, EnTete, Ligne, Panneau, Section, Texte } from '@/ui/composants';
 import { espace, useCouleurs } from '@/ui/theme';
 
@@ -41,7 +41,9 @@ export default function Connexion() {
 
   const seConnecter = (appareil?: CleAppareil) =>
     lancer(async () => {
-      const essayer = async () => connexion({ identifiant: identifiant.trim(), motDePasse, uuid: await uuidAppareil(), appareil });
+      const id = identifiant.trim();
+      // Clé d'appareil d'une connexion précédente : ED ne repose pas la question de sécurité (relue après un nouvel uuid).
+      const essayer = async () => connexion({ identifiant: id, motDePasse, uuid: await uuidAppareil(), appareil: appareil ?? (await lireCleAppareil(id)) });
       // Connexion par mot de passe : session vierge (les cookies d'une session fermée la faisaient échouer).
       if (!appareil) effacerCookies();
       let r;
@@ -57,6 +59,7 @@ export default function Connexion() {
         r = await essayer();
       }
       if (r.etape === 'qcm') return setQcm(r);
+      if (r.session.acces.appareil) await sauverCleAppareil(id, r.session.acces.appareil);
       setMotDePasse(''); // effacé de l'écran ; gardé chiffré seulement avec « rester connecté »
       await ouvrir(r.session, resterConnecte, motDePasse);
       router.replace('/');
@@ -126,7 +129,7 @@ export default function Connexion() {
               Rester connecté
             </Texte>
             <Texte variante="petit" attenue>
-              Garde le mot de passe sur ce téléphone, chiffré en AES-256 par le coffre sécurisé du système (Keystore, Trousseau), pour
+              Reconnexion automatique : garde le mot de passe sur ce téléphone, chiffré en AES-256 par le coffre sécurisé du système (Keystore, Trousseau), pour
               se reconnecter seul si EcoleDirecte ferme la session. Jamais affiché, ni envoyé ailleurs qu’à EcoleDirecte. Nécessaire aux
               notifications.
             </Texte>
