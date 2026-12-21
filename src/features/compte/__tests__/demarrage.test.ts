@@ -13,6 +13,9 @@ jest.mock('@/storage/secrets', () => ({
   sauverAcces: async () => undefined,
   oublierCompte: (...a: unknown[]) => mockOublier(...(a as [])),
   toutEffacerSecrets: async () => undefined,
+  migrerSecrets: async () => undefined,
+  sauverMotDePasse: async () => undefined,
+  lireMotDePasse: async () => null,
 }));
 jest.mock('@/storage/base', () => ({
   lirePreference: async () => mockProfils,

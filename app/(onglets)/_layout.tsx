@@ -1,4 +1,4 @@
-// Les quatre onglets de l'app, derrière la vérification de session (reprise sans mot de passe, ou connexion).
+// Les quatre onglets de l'app, derrière la vérification de session (reprise de la session gardée, ou connexion).
 import { Redirect, router, Tabs } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';

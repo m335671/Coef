@@ -10,7 +10,11 @@ const OPTIONS: SecureStore.SecureStoreOptions = { keychainAccessible: SecureStor
 const CLE_UUID = 'ed.uuid';
 const CLE_INDEX = 'ed.comptes';
 const CLE_BASE = 'base.cle';
+const CLE_VERSION = 'ed.version';
 const cleAcces = (id: string) => `ed.acces.${id}`;
+const cleMotDePasse = (id: string) => `ed.mdp.${id}`;
+/** 2 : mot de passe gardé avec « rester connecté » ; les sessions d'avant sont fermées pour que tous le saisissent. */
+const VERSION_SECRETS = '2';
 
 const schemaAcces = z.object({
   identifiant: z.string(),
@@ -52,6 +56,7 @@ export async function comptesEnregistres(): Promise<string[]> {
 
 export async function sauverAcces(idCompte: string, acces: Acces): Promise<void> {
   await SecureStore.setItemAsync(cleAcces(idCompte), JSON.stringify(acces), OPTIONS);
+  await SecureStore.setItemAsync(CLE_VERSION, VERSION_SECRETS, OPTIONS); // accès d'aujourd'hui : pas à fermer
   const ids = await comptesEnregistres();
   if (!ids.includes(idCompte)) await SecureStore.setItemAsync(CLE_INDEX, JSON.stringify([...ids, idCompte]), OPTIONS);
 }
@@ -60,8 +65,33 @@ export function lireAcces(idCompte: string): Promise<Acces | null> {
   return lireJSON(cleAcces(idCompte), schemaAcces);
 }
 
+/**
+ * Mot de passe gardé avec « rester connecté », pour se reconnecter si ED refuse l'accessToken. SecureStore le chiffre
+ * en AES-256 (Android : clé du Keystore, matérielle quand l'appareil le permet ; iOS : Trousseau). Lu seulement par
+ * features/compte/acces, juste avant de l'envoyer à ED ; jamais affiché, journalisé ni mis dans une erreur.
+ */
+export async function sauverMotDePasse(idCompte: string, motDePasse: string): Promise<void> {
+  await SecureStore.setItemAsync(cleMotDePasse(idCompte), motDePasse, OPTIONS);
+}
+
+export function lireMotDePasse(idCompte: string): Promise<string | null> {
+  return SecureStore.getItemAsync(cleMotDePasse(idCompte), OPTIONS);
+}
+
+export async function oublierMotDePasse(idCompte: string): Promise<void> {
+  await SecureStore.deleteItemAsync(cleMotDePasse(idCompte), OPTIONS);
+}
+
+/** Ferme une fois les sessions enregistrées avant la version 2 des secrets (nouvelle connexion pour tous). */
+export async function migrerSecrets(): Promise<void> {
+  if ((await SecureStore.getItemAsync(CLE_VERSION, OPTIONS)) === VERSION_SECRETS) return;
+  for (const id of await comptesEnregistres()) await oublierCompte(id);
+  await SecureStore.setItemAsync(CLE_VERSION, VERSION_SECRETS, OPTIONS);
+}
+
 export async function oublierCompte(idCompte: string): Promise<void> {
   await SecureStore.deleteItemAsync(cleAcces(idCompte), OPTIONS);
+  await oublierMotDePasse(idCompte);
   const ids = (await comptesEnregistres()).filter((i) => i !== idCompte);
   await SecureStore.setItemAsync(CLE_INDEX, JSON.stringify(ids), OPTIONS);
 }
@@ -75,10 +105,13 @@ export async function cleBase(): Promise<string> {
   return cle;
 }
 
-/** « Tout effacer » : jetons, identifiant d'appareil et clé de la base (la base elle-même : storage/base). */
+/** « Tout effacer » : jetons, mots de passe, identifiant d'appareil et clé de la base (la base elle-même : storage/base). */
 export async function toutEffacerSecrets(): Promise<void> {
   await SecureStore.deleteItemAsync(CLE_BASE, OPTIONS);
-  for (const id of await comptesEnregistres()) await SecureStore.deleteItemAsync(cleAcces(id), OPTIONS);
+  for (const id of await comptesEnregistres()) {
+    await SecureStore.deleteItemAsync(cleAcces(id), OPTIONS);
+    await oublierMotDePasse(id);
+  }
   await SecureStore.deleteItemAsync(CLE_INDEX, OPTIONS);
   await SecureStore.deleteItemAsync(CLE_UUID, OPTIONS);
 }

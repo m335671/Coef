@@ -10,7 +10,7 @@ Une app Android (et iOS, pas encore essayée) pour suivre sa scolarité sur Ecol
 
 - **Elle prévoit ta moyenne** dès qu'une note arrive, matière par matière et générale, avec le même calcul qu'EcoleDirecte. Elle compare avec la moyenne officielle et affiche « calcul vérifié » quand les deux sont identiques.
 - **Un simulateur** : ajoute des notes hypothétiques, vois l'effet tout de suite, demande quelle note il faut pour atteindre ton objectif.
-- **Tout reste sur ton téléphone.** Aucun serveur à nous, aucune statistique d'usage, aucune pub, aucun SDK tiers. La seule connexion réseau va vers EcoleDirecte. Les données sont dans une base chiffrée, le mot de passe n'est jamais enregistré, et un bouton efface tout.
+- **Tout reste sur ton téléphone.** Aucun serveur à nous, aucune statistique d'usage, aucune pub, aucun SDK tiers. La seule connexion réseau va vers EcoleDirecte. Les données sont dans une base chiffrée, le mot de passe n'est gardé que si tu coches « rester connecté », chiffré en AES-256 par le coffre sécurisé du téléphone, et un bouton efface tout.
 - **Notifications de nouvelles notes** produites sur le téléphone, sans service push. Par défaut, rien ne s'affiche sur l'écran verrouillé.
 
 ## Installer

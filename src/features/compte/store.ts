@@ -5,7 +5,7 @@ import { ErreurED } from '@/api/ecoledirecte/erreurs';
 import { versProfil } from '@/api/ecoledirecte/mapping';
 import type { Profil } from '@/domain/types';
 import { ecrirePreference, effacerBase, lirePreference } from '@/storage/base';
-import { comptesEnregistres, lireAcces, oublierCompte, sauverAcces, toutEffacerSecrets } from '@/storage/secrets';
+import { comptesEnregistres, lireAcces, migrerSecrets, oublierCompte, sauverAcces, sauverMotDePasse, toutEffacerSecrets } from '@/storage/secrets';
 import { activerSynchroAuto, desactiverSynchroAuto } from '@/sync/tache';
 
 import { reconnecter } from './acces';
@@ -28,7 +28,8 @@ type EtatCompte = {
   demarrer: () => Promise<boolean>;
   /** Reprend la session enregistrée, sans mot de passe ; une seule reprise à la fois. Faux s'il n'y en a pas. */
   restaurer: () => Promise<boolean>;
-  ouvrir: (session: Session, resterConnecte: boolean) => Promise<void>;
+  /** Avec « rester connecté », le mot de passe saisi est gardé (chiffré) pour se reconnecter si l'accès est refusé. */
+  ouvrir: (session: Session, resterConnecte: boolean, motDePasse?: string) => Promise<void>;
   deconnecter: () => Promise<void>;
   toutEffacer: () => Promise<void>;
 };
@@ -49,6 +50,7 @@ export const useCompte = create<EtatCompte>((set, get) => ({
   expiree: false,
 
   async demarrer() {
+    await migrerSecrets();
     const id = (await comptesEnregistres())[0];
     if (!id || !(await lireAcces(id))) return false;
     const profils = await lirePreference<Profil[]>(`profils.${id}`, []);
@@ -95,11 +97,12 @@ export const useCompte = create<EtatCompte>((set, get) => ({
     return reprise;
   },
 
-  async ouvrir(session, resterConnecte) {
+  async ouvrir(session, resterConnecte, motDePasse) {
     echec = undefined;
     const id = idDe(session);
     const sauver = resterConnecte ? (a: Session['acces']) => sauverAcces(id, a) : () => undefined;
     await sauver(session.acces);
+    if (resterConnecte && motDePasse) await sauverMotDePasse(id, motDePasse);
     const profils = session.comptes.map(versProfil);
     set({ client: new ClientED(session, sauver, resterConnecte ? () => reconnecter(id) : undefined), idCompte: id, profils, horsLigne: false, expiree: false });
     // Synchro et notifications en arrière-plan seulement pour un compte gardé (sinon pas d'accès pour se reconnecter).
